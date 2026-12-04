@@ -18,6 +18,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+import firebase_service
 from multi_ats import analyze_formatting, analyze_readability, analyze_sections
 from skills import DOMAIN_PROFILES, _skill_normalized_key
 
@@ -591,6 +592,11 @@ def _save_versions_file(versions: list[dict[str, Any]]) -> None:
 
 
 def list_resume_versions(user_email: str | None = None) -> list[dict[str, Any]]:
+    if firebase_service.is_firebase_configured():
+        fb_versions = firebase_service.list_resume_versions_from_firestore(user_email=user_email)
+        if fb_versions is not None and len(fb_versions) > 0:
+            return fb_versions
+
     versions = _load_versions_file()
     if user_email:
         low = user_email.strip().lower()
@@ -613,6 +619,8 @@ def save_resume_version(payload: dict[str, Any]) -> dict[str, Any]:
         "user_email": str(payload.get("user_email") or "").strip().lower(),
         "created_at": int(time.time()),
     }
+    if firebase_service.is_firebase_configured():
+        firebase_service.save_resume_version_to_firestore(entry)
     versions.insert(0, entry)
     versions = versions[:30]
     _save_versions_file(versions)
@@ -620,9 +628,12 @@ def save_resume_version(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def delete_resume_version(version_id: str) -> bool:
+    fb_deleted = False
+    if firebase_service.is_firebase_configured():
+        fb_deleted = firebase_service.delete_resume_version_in_firestore(version_id)
     versions = _load_versions_file()
     filtered = [v for v in versions if v.get("id") != version_id]
-    if len(filtered) == len(versions):
-        return False
-    _save_versions_file(filtered)
-    return True
+    local_deleted = len(filtered) != len(versions)
+    if local_deleted:
+        _save_versions_file(filtered)
+    return fb_deleted or local_deleted

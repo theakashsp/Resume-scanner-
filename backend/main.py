@@ -83,6 +83,7 @@ from skills import (
     evaluate_ats_score,
     extract_experience_details,
     extract_professional_skills,
+    extract_projects_and_activities,
     infer_roles_from_skills,
     merge_recommended_roles,
     sanitize_skills,
@@ -96,6 +97,8 @@ from career_intelligence import (
     list_resume_versions,
     save_resume_version,
 )
+from interview_engine import router as interview_router
+from interview_engine.firestore_repository import repository as interview_repo
 from multi_ats import MAX_SIMULATION_JOBS, simulate_multi_ats
 
 _BACKEND_DIR = Path(__file__).resolve().parent
@@ -236,6 +239,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(interview_router)
 
 # Mount React static files if frontend build exists
 if _spa_build_path and (_spa_build_path / "static").is_dir():
@@ -260,6 +264,7 @@ async def request_logging_middleware(request, call_next):
 def on_app_startup():
     if firebase_service.is_firebase_configured():
         firebase_service.init_firebase()
+        firebase_service.sync_local_data_to_firestore(_DATA_DIR)
     if database.is_database_configured():
         database.init_db()
 
@@ -2437,6 +2442,39 @@ def health():
     }
 
 
+@app.get("/api/firebase/status")
+def firebase_status():
+    configured = firebase_service.is_firebase_configured()
+    return {
+        "configured": configured,
+        "project_id": firebase_service.get_project_id(),
+        "firestore_connected": firebase_service.is_firestore_connected() if configured else False,
+        "storage_enabled": firebase_service.is_storage_enabled(),
+        "storage_bucket": firebase_service.get_storage_bucket_name(),
+    }
+
+
+@app.post("/api/firebase/sync")
+def firebase_sync(authorization: str | None = Header(default=None)):
+    user_email = _resolve_user_email_from_auth(authorization)
+    if not user_email:
+        raise HTTPException(status_code=401, detail="Authentication required to sync project data to Firebase.")
+    if not firebase_service.is_firebase_configured():
+        return {
+            "synced": False,
+            "configured": False,
+            "project_id": firebase_service.get_project_id(),
+            "message": "Firebase Admin credentials not configured. Add serviceAccountKey.json or FIREBASE_CREDENTIALS_JSON in backend/.env.",
+        }
+    counts = firebase_service.sync_local_data_to_firestore(_DATA_DIR)
+    return {
+        "synced": True,
+        "configured": True,
+        "project_id": firebase_service.get_project_id(),
+        "counts": counts,
+    }
+
+
 @app.get("/ready")
 @app.get("/api/ready")
 def readiness():
@@ -2535,10 +2573,24 @@ async def _parse_uploaded_resume_pdf(
     return text, page_count, None
 
 
+def _resolve_user_email_from_auth(authorization: str | None) -> str | None:
+    if not authorization or not authorization.lower().startswith("bearer "):
+        return None
+    token = authorization[7:].strip()
+    if not token:
+        return None
+    user = auth_store.get_user_by_token(token)
+    if not user:
+        return None
+    email = str(user.get("email") or "").strip().lower()
+    return email or None
+
+
 def _build_full_analysis_payload(
     text: str,
     job_description: str | None = None,
     page_count: int | None = None,
+    user_email: str | None = None,
 ) -> dict[str, Any] | JSONResponse:
     try:
         ai = analyze_resume(text, job_description=job_description)
@@ -2590,6 +2642,25 @@ def _build_full_analysis_payload(
         roadmap = ai.get("learning_roadmap") or _roadmap_strings_to_objects(ai.get("custom_roadmap") or [])
         jobs_payload = _build_jobs_payload(recommended_roles)
         exp_details = extract_experience_details(text)
+        projects_info = extract_projects_and_activities(text)
+        extracted_projects = [
+            str(p).strip() for p in (projects_info.get("projects") or []) if str(p).strip()
+        ][:8]
+        resume_id = f"res_{uuid.uuid4().hex[:12]}"
+        resume_context = {
+            "resume_id": resume_id,
+            "candidate_name": str(details.get("candidate_name") or "").strip(),
+            "detected_domain": domain,
+            "predicted_role": role,
+            "ats_score": ats,
+            "matched_skills": matched[:30],
+            "missing_skills": missing[:20],
+            "projects": extracted_projects,
+            "experience_years": float(exp_details.get("years_estimate") or 0.0),
+            "seniority": str(exp_details.get("seniority") or "Fresher"),
+            "resume_excerpt": text[:3000],
+            "created_at": time.time(),
+        }
         career_intel = build_career_intelligence_bundle(
             resume_text=text,
             domain=domain,
@@ -2635,19 +2706,26 @@ def _build_full_analysis_payload(
             "candidate_phone": details.get("candidate_phone", "Not found"),
             "candidate_college": details.get("candidate_college", "Not found"),
             "career_intelligence": career_intel,
+            "resume_id": resume_id,
+            "resume_context": resume_context,
             **jobs_payload,
         }
 
-        # Persist analysis summary to Firebase Cloud Firestore if configured
+        if user_email:
+            try:
+                interview_repo.save_resume_context(user_email, resume_context)
+            except Exception as ctx_err:
+                logger.warning(f"[analyze] Could not save interview resume context: {ctx_err}")
+
+        # Persist full analysis record to Firebase Cloud Firestore if configured
         if firebase_service.is_firebase_configured():
             try:
                 firebase_service.save_analysis_to_firestore({
-                    "candidate_name": details.get("candidate_name", ""),
+                    **resume_context,
+                    "user_id": user_email or "",
                     "candidate_email": details.get("candidate_email", ""),
                     "candidate_phone": details.get("candidate_phone", ""),
-                    "detected_domain": domain,
-                    "ats_score": ats,
-                    "recommended_roles": recommended_roles[:5],
+                    "recommended_roles": recommended_roles[:6],
                     "created_at": time.time(),
                 })
             except Exception as fb_err:
@@ -2670,7 +2748,11 @@ def _build_full_analysis_payload(
         )
 
 
-async def _analyze_impl(file: UploadFile, job_description: str | None = None) -> dict[str, Any] | JSONResponse:
+async def _analyze_impl(
+    file: UploadFile,
+    job_description: str | None = None,
+    authorization: str | None = None,
+) -> dict[str, Any] | JSONResponse:
     if job_description and len(job_description) > 25000:
         raise HTTPException(
             status_code=400,
@@ -2681,23 +2763,31 @@ async def _analyze_impl(file: UploadFile, job_description: str | None = None) ->
     if err_resp is not None:
         return err_resp
 
-    return _build_full_analysis_payload(text, job_description=job_description, page_count=page_count)
+    user_email = _resolve_user_email_from_auth(authorization)
+    return _build_full_analysis_payload(
+        text,
+        job_description=job_description,
+        page_count=page_count,
+        user_email=user_email,
+    )
 
 
 @app.post("/analyze")
 async def analyze(
     file: UploadFile = File(..., description="PDF resume"),
     job_description: str | None = Form(default=None, description="Optional target job description"),
+    authorization: str | None = Header(default=None),
 ):
-    return await _analyze_impl(file, job_description=job_description)
+    return await _analyze_impl(file, job_description=job_description, authorization=authorization)
 
 
 @app.post("/api/analyze")
 async def analyze_compat(
     file: UploadFile = File(..., description="PDF resume"),
     job_description: str | None = Form(default=None, description="Optional target job description"),
+    authorization: str | None = Header(default=None),
 ):
-    return await _analyze_impl(file, job_description=job_description)
+    return await _analyze_impl(file, job_description=job_description, authorization=authorization)
 
 
 @app.post("/api/multi-ats/simulate")
@@ -2742,6 +2832,19 @@ async def multi_ats_simulate(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
+    if firebase_service.is_firebase_configured():
+        try:
+            firebase_service.save_multi_ats_to_firestore({
+                "candidate_name": details.get("candidate_name", ""),
+                "candidate_email": details.get("candidate_email", ""),
+                "jobs_evaluated": len(parsed_jds),
+                "average_score": sim_result.get("average_score", 0),
+                "best_match_title": sim_result.get("best_match", {}).get("job_title", ""),
+                "created_at": time.time(),
+            })
+        except Exception as fb_err:
+            logger.warning(f"[multi-ats] Could not save simulation to Firebase: {fb_err}")
+
     return {
         **sim_result,
         "candidate_metadata": details,
@@ -2755,6 +2858,7 @@ async def career_intelligence_analyze(
     file: UploadFile | None = File(default=None, description="PDF resume"),
     resume_text: str | None = Form(default=None, description="Optional plain-text resume"),
     job_description: str | None = Form(default=None, description="Optional target job description"),
+    authorization: str | None = Header(default=None),
 ):
     """Run full resume analysis + all 8 Career Intelligence modules from PDF or plain text."""
     page_count: int | None = None
@@ -2767,7 +2871,13 @@ async def career_intelligence_analyze(
     else:
         raise HTTPException(status_code=400, detail="Please upload a PDF resume or provide at least 30 characters of resume text.")
 
-    return _build_full_analysis_payload(text, job_description=job_description, page_count=page_count)
+    user_email = _resolve_user_email_from_auth(authorization)
+    return _build_full_analysis_payload(
+        text,
+        job_description=job_description,
+        page_count=page_count,
+        user_email=user_email,
+    )
 
 
 @app.get("/api/resume-versions")

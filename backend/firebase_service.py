@@ -86,6 +86,31 @@ def _resolve_credentials() -> Any | None:
         except Exception:
             pass
 
+    # Option 4: Auto-discover standard service account key files dropped into backend/ or repo root
+    backend_dir = Path(__file__).resolve().parent
+    root_dir = backend_dir.parent
+    auto_names = (
+        "serviceAccountKey.json",
+        "firebase-service-account.json",
+        "firebase-adminsdk.json",
+    )
+    for base_dir in (backend_dir, root_dir):
+        for fname in auto_names:
+            candidate = base_dir / fname
+            if candidate.is_file():
+                try:
+                    logger.info(f"[Firebase] Auto-discovered service account key: {candidate}")
+                    return credentials.Certificate(str(candidate))
+                except Exception as exc:
+                    logger.error(f"[Firebase] Error loading discovered key '{candidate}': {exc}")
+        for candidate in base_dir.glob("resume-scanner-ed200-*.json"):
+            if candidate.is_file():
+                try:
+                    logger.info(f"[Firebase] Auto-discovered Firebase admin key: {candidate}")
+                    return credentials.Certificate(str(candidate))
+                except Exception as exc:
+                    logger.error(f"[Firebase] Error loading discovered key '{candidate}': {exc}")
+
     return None
 
 
@@ -109,8 +134,8 @@ def init_firebase() -> bool:
         _is_initialized = True
         return False
 
-    project_id = os.getenv("FIREBASE_PROJECT_ID", "").strip() or None
-    bucket_name = os.getenv("FIREBASE_STORAGE_BUCKET", "").strip() or None
+    project_id = os.getenv("FIREBASE_PROJECT_ID", "").strip() or "resume-scanner-ed200"
+    bucket_name = os.getenv("FIREBASE_STORAGE_BUCKET", "").strip() or f"{project_id}.firebasestorage.app"
 
     options: dict[str, Any] = {}
     if project_id:
@@ -190,12 +215,16 @@ def get_project_id() -> str | None:
         return custom
     if _firebase_app is not None:
         return getattr(_firebase_app, "project_id", None)
-    return None
+    return "resume-scanner-ed200"
 
 
 def get_storage_bucket_name() -> str | None:
     """Returns the configured Firebase Storage bucket name."""
-    return os.getenv("FIREBASE_STORAGE_BUCKET", "").strip() or None
+    custom = os.getenv("FIREBASE_STORAGE_BUCKET", "").strip()
+    if custom:
+        return custom
+    pid = get_project_id() or "resume-scanner-ed200"
+    return f"{pid}.firebasestorage.app"
 
 
 # ==============================================================================
@@ -206,31 +235,66 @@ def get_storage_bucket_name() -> str | None:
 #  - applications: 1-Click Smart Apply job submissions & candidate status
 #  - analysis_records: Resume scans, ATS scores, and identified skill gaps
 #  - failed_logins: Brute-force lockout and rate limiting tracking
+#  - interview_sessions: Adaptive AI interview sessions
+#  - interview_questions: Generated interview questions per session
+#  - interview_answers: Candidate answers & transcripts
+#  - interview_evaluations: Rubric evaluations & concept feedback
+#  - candidate_interview_profiles: Aggregated cross-session strengths & weaknesses
+#  - resume_versions: Tailored role-specific resume versions
+#  - multi_ats_simulations: Multi-ATS job description evaluation summaries
 # ==============================================================================
 
-def get_users_col() -> Any | None:
+def _get_col(name: str) -> Any | None:
     db = get_firestore_client()
-    return db.collection("users") if db is not None else None
+    return db.collection(name) if db is not None else None
+
+
+def get_users_col() -> Any | None:
+    return _get_col("users")
 
 
 def get_sessions_col() -> Any | None:
-    db = get_firestore_client()
-    return db.collection("user_sessions") if db is not None else None
+    return _get_col("user_sessions")
 
 
 def get_applications_col() -> Any | None:
-    db = get_firestore_client()
-    return db.collection("applications") if db is not None else None
+    return _get_col("applications")
 
 
 def get_analyses_col() -> Any | None:
-    db = get_firestore_client()
-    return db.collection("analysis_records") if db is not None else None
+    return _get_col("analysis_records")
 
 
 def get_failed_logins_col() -> Any | None:
-    db = get_firestore_client()
-    return db.collection("failed_logins") if db is not None else None
+    return _get_col("failed_logins")
+
+
+def get_interview_sessions_col() -> Any | None:
+    return _get_col("interview_sessions")
+
+
+def get_interview_questions_col() -> Any | None:
+    return _get_col("interview_questions")
+
+
+def get_interview_answers_col() -> Any | None:
+    return _get_col("interview_answers")
+
+
+def get_interview_evaluations_col() -> Any | None:
+    return _get_col("interview_evaluations")
+
+
+def get_candidate_interview_profiles_col() -> Any | None:
+    return _get_col("candidate_interview_profiles")
+
+
+def get_resume_versions_col() -> Any | None:
+    return _get_col("resume_versions")
+
+
+def get_multi_ats_col() -> Any | None:
+    return _get_col("multi_ats_simulations")
 
 
 # ------------------------------------------------------------------------------
@@ -318,11 +382,178 @@ def save_analysis_to_firestore(record: dict[str, Any]) -> bool:
     if col is None:
         return False
     try:
-        col.add(record)
+        rid = str(record.get("resume_id") or "").strip()
+        if rid:
+            col.document(rid).set(record, merge=True)
+        else:
+            col.add(record)
         return True
     except Exception as exc:
         logger.warning(f"[Firebase] Could not save analysis record to Firestore: {exc}")
         return False
+
+
+def save_resume_version_to_firestore(entry: dict[str, Any]) -> bool:
+    col = get_resume_versions_col()
+    if col is None:
+        return False
+    try:
+        vid = str(entry.get("id") or "")
+        if not vid:
+            return False
+        col.document(vid).set(dict(entry))
+        return True
+    except Exception as exc:
+        logger.warning(f"[Firebase] Error saving resume version: {exc}")
+        return False
+
+
+def list_resume_versions_from_firestore(user_email: str | None = None) -> list[dict[str, Any]] | None:
+    col = get_resume_versions_col()
+    if col is None:
+        return None
+    try:
+        items: list[dict[str, Any]] = []
+        for snap in col.stream():
+            d = snap.to_dict() or {}
+            d["id"] = str(d.get("id") or snap.id)
+            if user_email:
+                low = user_email.strip().lower()
+                if (d.get("user_email") or "").lower() not in (low, ""):
+                    continue
+            items.append(d)
+        items.sort(key=lambda x: int(x.get("created_at") or 0), reverse=True)
+        return items
+    except Exception as exc:
+        logger.warning(f"[Firebase] Error reading resume versions: {exc}")
+        return None
+
+
+def delete_resume_version_in_firestore(version_id: str) -> bool:
+    col = get_resume_versions_col()
+    if col is None:
+        return False
+    try:
+        ref = col.document(version_id)
+        snap = ref.get()
+        if not snap.exists:
+            return False
+        ref.delete()
+        return True
+    except Exception as exc:
+        logger.warning(f"[Firebase] Error deleting resume version '{version_id}': {exc}")
+        return False
+
+
+def save_multi_ats_to_firestore(record: dict[str, Any]) -> bool:
+    col = get_multi_ats_col()
+    if col is None:
+        return False
+    try:
+        col.add(dict(record))
+        return True
+    except Exception as exc:
+        logger.warning(f"[Firebase] Error saving Multi-ATS simulation: {exc}")
+        return False
+
+
+def sync_local_data_to_firestore(data_dir: Path | None = None) -> dict[str, int]:
+    """
+    Idempotently syncs locally stored JSON records (users, applications, resume versions,
+    and AI interview records) into Firebase Cloud Firestore when Firebase is connected.
+    """
+    counts = {
+        "users": 0,
+        "applications": 0,
+        "resume_versions": 0,
+        "analyses": 0,
+        "interview_sessions": 0,
+        "interview_questions": 0,
+        "interview_answers": 0,
+        "interview_evaluations": 0,
+        "candidate_interview_profiles": 0,
+    }
+    if not is_firebase_configured():
+        return counts
+
+    backend_dir = Path(__file__).resolve().parent
+    search_dirs = [p for p in [data_dir, backend_dir / "data", backend_dir] if p is not None]
+
+    def _find_file(name: str) -> Path | None:
+        for d in search_dirs:
+            candidate = d / name
+            if candidate.is_file():
+                return candidate
+        return None
+
+    # 1. Users
+    users_file = _find_file("users_data.json")
+    users_col = get_users_col()
+    if users_file and users_col is not None:
+        try:
+            payload = json.loads(users_file.read_text(encoding="utf-8"))
+            for email, u in (payload.get("users") or {}).items():
+                doc_id = str(email).strip().lower()
+                if doc_id:
+                    users_col.document(doc_id).set(u, merge=True)
+                    counts["users"] += 1
+        except Exception as exc:
+            logger.warning(f"[Firebase Sync] Users sync skipped: {exc}")
+
+    # 2. Applications
+    apps_file = _find_file("applications_data.json")
+    apps_col = get_applications_col()
+    if apps_file and apps_col is not None:
+        try:
+            apps = json.loads(apps_file.read_text(encoding="utf-8"))
+            if isinstance(apps, list):
+                for rec in apps:
+                    doc_id = str(rec.get("id") or rec.get("job_key") or "").strip()
+                    if doc_id:
+                        apps_col.document(doc_id).set(rec, merge=True)
+                        counts["applications"] += 1
+        except Exception as exc:
+            logger.warning(f"[Firebase Sync] Applications sync skipped: {exc}")
+
+    # 3. Resume versions
+    rv_file = _find_file("resume_versions.json")
+    rv_col = get_resume_versions_col()
+    if rv_file and rv_col is not None:
+        try:
+            versions = json.loads(rv_file.read_text(encoding="utf-8"))
+            if isinstance(versions, list):
+                for v in versions:
+                    vid = str(v.get("id") or "").strip()
+                    if vid:
+                        rv_col.document(vid).set(v, merge=True)
+                        counts["resume_versions"] += 1
+        except Exception as exc:
+            logger.warning(f"[Firebase Sync] Resume versions sync skipped: {exc}")
+
+    # 4. AI Interview store (resume_contexts + sessions + questions + answers + evaluations + profiles)
+    iv_file = _find_file("interview_store.json")
+    if iv_file:
+        try:
+            store = json.loads(iv_file.read_text(encoding="utf-8"))
+            mapping = [
+                ("resume_contexts", get_analyses_col(), "analyses"),
+                ("interview_sessions", get_interview_sessions_col(), "interview_sessions"),
+                ("interview_questions", get_interview_questions_col(), "interview_questions"),
+                ("interview_answers", get_interview_answers_col(), "interview_answers"),
+                ("interview_evaluations", get_interview_evaluations_col(), "interview_evaluations"),
+                ("candidate_interview_profiles", get_candidate_interview_profiles_col(), "candidate_interview_profiles"),
+            ]
+            for store_key, col, count_key in mapping:
+                if col is None:
+                    continue
+                for doc_id, doc in (store.get(store_key) or {}).items():
+                    if doc_id and isinstance(doc, dict):
+                        col.document(str(doc_id)).set(doc, merge=True)
+                        counts[count_key] += 1
+        except Exception as exc:
+            logger.warning(f"[Firebase Sync] Interview store sync skipped: {exc}")
+
+    return counts
 
 
 # ==============================================================================

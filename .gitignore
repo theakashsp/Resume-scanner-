@@ -15,6 +15,7 @@ frontend/.env*
 *.token
 backend/venv/
 backend/uploads/
+backend/data/
 backend/platform_stats.json
 backend/users_data.json
 backend/applications_data.json

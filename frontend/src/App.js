@@ -37,11 +37,13 @@ import {
   LogIn,
   LogOut,
   User,
+  MessageSquare,
 } from 'lucide-react';
 
 import LiveJobOpenings from './LiveJobOpenings';
 import { getAppliedJobsMapFromStorage } from './appliedJobsStorage';
 import MultiAtsSimulator from './MultiAtsSimulator';
+import InterviewDashboard from './interview/InterviewDashboard';
 import {
   BestFitRolesCards,
   CareerAnalysisSidebar,
@@ -111,7 +113,19 @@ function BrandName({ variant = 'header' }) {
   );
 }
 
-function Navbar({ scrolled, user, onOpenAuth, onLogout, onGoHome, onOpenApplications, onGoRecommendedJobs, appliedCount = 0, hasResults = false }) {
+function Navbar({
+  scrolled,
+  user,
+  onOpenAuth,
+  onLogout,
+  onGoHome,
+  onOpenApplications,
+  onGoRecommendedJobs,
+  onOpenInterview,
+  isInterviewOpen = false,
+  appliedCount = 0,
+  hasResults = false,
+}) {
   const scrollTo = (id) => {
     onGoHome?.();
     setTimeout(() => {
@@ -131,6 +145,17 @@ function Navbar({ scrolled, user, onOpenAuth, onLogout, onGoHome, onOpenApplicat
           <a href="#services" onClick={(e) => { e.preventDefault(); scrollTo('services'); }}>Services</a>
           <a href="#upload" onClick={(e) => { e.preventDefault(); scrollTo('upload'); }}>Analyze</a>
           <a href="#multi-ats" onClick={(e) => { e.preventDefault(); scrollTo('multi-ats'); }}>Multi-ATS Simulator</a>
+          <a
+            href="#ai-interview"
+            className={isInterviewOpen ? 'fw-bold text-success' : ''}
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenInterview?.();
+            }}
+          >
+            <MessageSquare size={14} className="me-1" style={{ verticalAlign: '-2px' }} />
+            AI Interview
+          </a>
           <a href="#process" onClick={(e) => { e.preventDefault(); scrollTo('process'); }}>Process</a>
           {hasResults && (
             <a
@@ -381,7 +406,7 @@ function UploadSection({ file, setFile, loading, error, onAnalyze, onAnalyzeSamp
   );
 }
 
-function Footer({ hasResults = false }) {
+function Footer({ hasResults = false, onOpenInterview }) {
   const scrollTo = (id) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
   };
@@ -401,6 +426,7 @@ function Footer({ hasResults = false }) {
               <li><a href="#services" onClick={(e) => { e.preventDefault(); scrollTo('services'); }}>Services</a></li>
               <li><a href="#upload" onClick={(e) => { e.preventDefault(); scrollTo('upload'); }}>Analyze</a></li>
               <li><a href="#multi-ats" onClick={(e) => { e.preventDefault(); scrollTo('multi-ats'); }}>Multi-ATS Simulator</a></li>
+              <li><a href="#ai-interview" onClick={(e) => { e.preventDefault(); onOpenInterview?.(); }}>AI Interview</a></li>
               {hasResults && (
                 <li><a href="#listings" onClick={(e) => { e.preventDefault(); scrollTo('listings'); }}>Recommended Jobs</a></li>
               )}
@@ -527,6 +553,7 @@ function App() {
   const [appliedJobsCount, setAppliedJobsCount] = useState(0);
   const [appliedJobsMap, setAppliedJobsMap] = useState({});
   const [dashboardView, setDashboardView] = useState('role-match');
+  const [showInterviewPage, setShowInterviewPage] = useState(false);
 
   const refreshAppliedJobs = useCallback((overrideEmail) => {
     const localMap = getAppliedJobsMapFromStorage();
@@ -773,17 +800,29 @@ function App() {
         scrolled={scrolled}
         user={authUser}
         hasResults={Boolean(results)}
-        onOpenAuth={(mode) => setAuthPage(mode)}
+        onOpenAuth={(mode) => {
+          setShowInterviewPage(false);
+          setAuthPage(mode);
+        }}
         onLogout={handleLogout}
-        onGoHome={() => setAuthPage(null)}
+        onGoHome={() => {
+          setAuthPage(null);
+          setShowInterviewPage(false);
+        }}
         onOpenApplications={() => setShowApplicationsModal(true)}
         onGoRecommendedJobs={() => {
           setAuthPage(null);
+          setShowInterviewPage(false);
           setDashboardView('role-match');
           setTimeout(() => {
             document.getElementById('listings')?.scrollIntoView({ behavior: 'smooth' });
           }, 80);
         }}
+        onOpenInterview={() => {
+          setAuthPage(null);
+          setShowInterviewPage(true);
+        }}
+        isInterviewOpen={showInterviewPage && !authPage}
         appliedCount={appliedJobsCount}
       />
 
@@ -802,7 +841,25 @@ function App() {
         />
       )}
 
-      {!authPage && (
+      {!authPage && showInterviewPage && (
+        <InterviewDashboard
+          user={authUser}
+          currentResults={results}
+          onOpenAuth={(mode) => {
+            setShowInterviewPage(false);
+            setAuthPage(mode);
+          }}
+          onGoHome={() => setShowInterviewPage(false)}
+          onGoAnalyze={() => {
+            setShowInterviewPage(false);
+            setTimeout(() => {
+              document.getElementById('upload')?.scrollIntoView({ behavior: 'smooth' });
+            }, 80);
+          }}
+        />
+      )}
+
+      {!authPage && !showInterviewPage && (
         <>
       <CareerMatchHero
         results={results}
@@ -1040,7 +1097,13 @@ function App() {
 
       <MultiAtsSimulator sharedFile={file} onFileChange={setFile} />
 
-      <Footer hasResults={Boolean(results)} />
+      <Footer
+        hasResults={Boolean(results)}
+        onOpenInterview={() => {
+          setAuthPage(null);
+          setShowInterviewPage(true);
+        }}
+      />
         </>
       )}
 

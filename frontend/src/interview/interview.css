@@ -1,0 +1,296 @@
+/* AI Interview Preparation & Adaptive Assessment System
+   Matches Resume Analyzer's light-green design palette (#f0fdf4 / #ecfdf5 / #10b981 / #064e3b) */
+
+.iv-page {
+  background: linear-gradient(180deg, #f0fdf4 0%, #ecfdf5 55%, #ffffff 100%);
+  min-height: calc(100vh - 80px);
+  padding: 2rem 0 4rem;
+  color: #064e3b;
+}
+
+.iv-header {
+  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+  border: 1px solid #a7f3d0;
+  border-radius: 18px;
+  padding: 1.5rem 1.75rem;
+  box-shadow: 0 10px 28px rgba(16, 185, 129, 0.08);
+  margin-bottom: 1.5rem;
+}
+
+.iv-header__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #047857;
+  background: #ffffff;
+  border: 1px solid #a7f3d0;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  margin-bottom: 0.6rem;
+}
+
+.iv-header__title {
+  font-size: 1.7rem;
+  font-weight: 800;
+  color: #064e3b;
+  margin: 0 0 0.3rem;
+}
+
+.iv-header__sub {
+  color: #065f46;
+  font-size: 0.94rem;
+  margin: 0;
+}
+
+.iv-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.15rem;
+}
+
+.iv-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  border: 1px solid #a7f3d0;
+  background: #ffffff;
+  color: #065f46;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.iv-tab:hover:not(:disabled) {
+  background: #d1fae5;
+  border-color: #10b981;
+}
+
+.iv-tab--active {
+  background: #10b981;
+  border-color: #059669;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+}
+
+.iv-tab:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.iv-card {
+  background: #ffffff;
+  border: 1px solid #d1fae5;
+  border-radius: 16px;
+  padding: 1.5rem;
+  box-shadow: 0 8px 24px rgba(6, 78, 59, 0.05);
+}
+
+.iv-card--mint {
+  background: #f0fdf4;
+  border-color: #a7f3d0;
+}
+
+.iv-section-title {
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: #064e3b;
+  margin-bottom: 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.iv-pill-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.iv-option-btn {
+  border: 1px solid #a7f3d0;
+  background: #f0fdf4;
+  color: #065f46;
+  border-radius: 10px;
+  padding: 0.48rem 0.88rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.iv-option-btn:hover {
+  background: #dcfce7;
+  border-color: #10b981;
+}
+
+.iv-option-btn--selected {
+  background: #10b981;
+  border-color: #059669;
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(16, 185, 129, 0.22);
+}
+
+.iv-resume-banner {
+  background: #ecfdf5;
+  border: 1px solid #6ee7b7;
+  border-radius: 12px;
+  padding: 0.9rem 1.1rem;
+}
+
+.iv-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.iv-chip--green {
+  background: #dcfce7;
+  color: #065f46;
+  border: 1px solid #86efac;
+}
+
+.iv-chip--amber {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+
+.iv-chip--red {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+}
+
+.iv-chip--blue {
+  background: #e0f2fe;
+  color: #075985;
+  border: 1px solid #7dd3fc;
+}
+
+.iv-question-box {
+  background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%);
+  border: 1.5px solid #6ee7b7;
+  border-radius: 14px;
+  padding: 1.35rem;
+}
+
+.iv-question-text {
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #064e3b;
+  margin: 0.65rem 0 0;
+}
+
+.iv-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+  border-radius: 999px;
+  padding: 0.35rem 0.85rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.iv-timer--low {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #b91c1c;
+}
+
+.iv-score-circle {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: #ecfdf5;
+  border: 4px solid #10b981;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.iv-score-circle__val {
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: #064e3b;
+  line-height: 1;
+}
+
+.iv-score-circle__lbl {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #047857;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+.iv-dim-row {
+  margin-bottom: 0.65rem;
+}
+
+.iv-dim-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: #065f46;
+  margin-bottom: 0.25rem;
+}
+
+.iv-progress-track {
+  height: 8px;
+  border-radius: 999px;
+  background: #dcfce7;
+  overflow: hidden;
+}
+
+.iv-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #10b981, #059669);
+  transition: width 0.35s ease;
+}
+
+.iv-history-item {
+  border: 1px solid #d1fae5;
+  background: #f8fffb;
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.iv-stat-tile {
+  background: #f0fdf4;
+  border: 1px solid #a7f3d0;
+  border-radius: 14px;
+  padding: 1rem 1.15rem;
+}
+
+.iv-stat-tile__val {
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: #064e3b;
+}
+
+.iv-stat-tile__lbl {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #047857;
+}
