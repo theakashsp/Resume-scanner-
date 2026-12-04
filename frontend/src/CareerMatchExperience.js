@@ -81,13 +81,13 @@ export function JobMatchScoreCard({
         <div className="cm-match-ring-col">
           <div className="cm-ring-wrap">
             <svg viewBox="0 0 140 140" role="img" aria-label={`Job match score ${safeScore}%`}>
-              <circle cx="70" cy="70" r={radius} fill="none" stroke="rgba(148,163,184,0.18)" strokeWidth="10" />
+              <circle cx="70" cy="70" r={radius} fill="none" stroke="#dcfce7" strokeWidth="10" />
               <circle
                 cx="70"
                 cy="70"
                 r={radius}
                 fill="none"
-                stroke={safeScore >= 70 ? '#22c55e' : safeScore >= 50 ? '#f59e0b' : '#ef4444'}
+                stroke={safeScore >= 70 ? '#10b981' : safeScore >= 50 ? '#f59e0b' : '#ef4444'}
                 strokeWidth="10"
                 strokeLinecap="round"
                 strokeDasharray={circumference}
@@ -108,7 +108,7 @@ export function JobMatchScoreCard({
           </p>
 
           <div className="cm-potential-box">
-            <TrendingUp size={18} style={{ color: '#34d399', flexShrink: 0 }} />
+            <TrendingUp size={18} style={{ color: '#059669', flexShrink: 0 }} />
             <div>
               <div className="cm-potential-box__val">+{potentialGain}%</div>
               <div className="cm-potential-box__txt">Score increase potential with missing keywords</div>
@@ -119,11 +119,11 @@ export function JobMatchScoreCard({
         <div>
           <div className="cm-kw-panel">
             <div className="cm-kw-panel__head">
-              <span style={{ color: '#e2e8f0' }}>
-                <CheckCircle2 size={14} className="me-1" style={{ color: '#34d399' }} />
+              <span style={{ color: '#064e3b' }}>
+                <CheckCircle2 size={14} className="me-1" style={{ color: '#059669' }} />
                 Matched Keywords
               </span>
-              <span style={{ color: '#34d399', fontSize: '0.75rem' }}>
+              <span style={{ color: '#059669', fontSize: '0.75rem' }}>
                 {matchedKeywords.length} found
               </span>
             </div>
@@ -142,11 +142,11 @@ export function JobMatchScoreCard({
 
           <div className="cm-kw-panel mb-0">
             <div className="cm-kw-panel__head">
-              <span style={{ color: '#e2e8f0' }}>
-                <Zap size={14} className="me-1" style={{ color: '#f59e0b' }} />
+              <span style={{ color: '#064e3b' }}>
+                <Zap size={14} className="me-1" style={{ color: '#d97706' }} />
                 Missing Keywords
               </span>
-              <span style={{ color: '#fbbf24', fontSize: '0.75rem' }}>
+              <span style={{ color: '#b45309', fontSize: '0.75rem' }}>
                 {missingKeywords.length} missing
               </span>
             </div>
@@ -158,7 +158,7 @@ export function JobMatchScoreCard({
                   </span>
                 ))
               ) : (
-                <span className="small" style={{ color: '#34d399' }}>No critical missing keywords!</span>
+                <span className="small fw-semibold" style={{ color: '#059669' }}>No critical missing keywords!</span>
               )}
             </div>
           </div>
@@ -167,7 +167,7 @@ export function JobMatchScoreCard({
 
       <div className="cm-match-tip">
         <div className="cm-match-tip__text">
-          <Lightbulb size={16} style={{ color: '#34d399', flexShrink: 0 }} />
+          <Lightbulb size={16} style={{ color: '#059669', flexShrink: 0 }} />
           <span>
             Tip: Incorporate missing keywords into your experience bullets and skills section where genuinely evidenced.
           </span>

@@ -2,14 +2,15 @@
    CareerMatch UX — Dark Emerald Hero & Match Card + Left Sidebar + Skill Radar
    ============================================================================ */
 
-/* 1. Dark Emerald Hero Section (Image 2) */
+/* 1. Light Green Hero Section */
 .cm-hero {
   position: relative;
-  background: radial-gradient(circle at 18% 20%, rgba(16, 185, 129, 0.14), transparent 45%),
-    linear-gradient(125deg, #071316 0%, #0b1c1e 58%, #0e3b2e 100%);
-  color: #f8fafc;
+  background: radial-gradient(circle at 18% 20%, rgba(16, 185, 129, 0.14), transparent 48%),
+    linear-gradient(125deg, #f0fdf4 0%, #ecfdf5 55%, #d1fae5 100%);
+  color: #064e3b;
   padding: 3.5rem 0 4.25rem;
   overflow: hidden;
+  border-bottom: 1px solid #bbf7d0;
 }
 
 .cm-hero::after {
@@ -19,7 +20,7 @@
   right: -8%;
   width: 38%;
   height: 135%;
-  background: linear-gradient(160deg, rgba(16, 185, 129, 0.28) 0%, rgba(5, 150, 105, 0.72) 100%);
+  background: linear-gradient(160deg, rgba(167, 243, 208, 0.55) 0%, rgba(52, 211, 153, 0.3) 100%);
   transform: skewX(-14deg);
   pointer-events: none;
   z-index: 0;
@@ -46,22 +47,23 @@
   font-weight: 800;
   font-size: 1.05rem;
   letter-spacing: -0.01em;
+  color: #064e3b;
 }
 
 .cm-brand-pill__mark {
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  background: rgba(16, 185, 129, 0.18);
-  border: 1px solid rgba(52, 211, 153, 0.45);
-  color: #34d399;
+  background: #dcfce7;
+  border: 1px solid #86efac;
+  color: #059669;
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
 .cm-brand-pill__text span {
-  color: #34d399;
+  color: #059669;
 }
 
 .cm-hero__title {
@@ -70,16 +72,16 @@
   font-weight: 800;
   line-height: 1.12;
   margin-bottom: 1rem;
-  color: #ffffff;
+  color: #064e3b;
 }
 
 .cm-hero__title span {
   display: block;
-  color: #34d399;
+  color: #059669;
 }
 
 .cm-hero__sub {
-  color: #cbd5e1;
+  color: #334155;
   font-size: 0.98rem;
   line-height: 1.65;
   max-width: 460px;
@@ -103,9 +105,9 @@
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: rgba(16, 185, 129, 0.12);
-  border: 1px solid rgba(52, 211, 153, 0.25);
-  color: #34d399;
+  background: #dcfce7;
+  border: 1px solid #86efac;
+  color: #059669;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -115,20 +117,20 @@
 .cm-hero-feature__title {
   font-size: 0.92rem;
   font-weight: 700;
-  color: #ffffff;
+  color: #064e3b;
   margin: 0;
 }
 
 .cm-hero-feature__desc {
   font-size: 0.8rem;
-  color: #94a3b8;
+  color: #475569;
   margin: 0.1rem 0 0;
 }
 
 .cm-btn-emerald {
   background: linear-gradient(135deg, #10b981 0%, #059669 100%);
   border: none;
-  color: #052e16;
+  color: #ffffff;
   font-weight: 700;
   font-size: 0.92rem;
   padding: 0.68rem 1.35rem;
@@ -137,19 +139,19 @@
   align-items: center;
   gap: 0.45rem;
   cursor: pointer;
-  box-shadow: 0 10px 26px rgba(16, 185, 129, 0.3);
+  box-shadow: 0 10px 24px rgba(16, 185, 129, 0.25);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .cm-btn-emerald:hover {
   transform: translateY(-1px);
-  box-shadow: 0 12px 30px rgba(16, 185, 129, 0.42);
+  box-shadow: 0 12px 28px rgba(16, 185, 129, 0.35);
 }
 
 .cm-btn-ghost-dark {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  color: #e2e8f0;
+  background: #ffffff;
+  border: 1px solid #86efac;
+  color: #065f46;
   font-weight: 600;
   font-size: 0.9rem;
   padding: 0.65rem 1.2rem;
@@ -162,19 +164,19 @@
 }
 
 .cm-btn-ghost-dark:hover {
-  background: rgba(52, 211, 153, 0.14);
-  border-color: rgba(52, 211, 153, 0.5);
-  color: #ffffff;
+  background: #ecfdf5;
+  border-color: #10b981;
+  color: #047857;
 }
 
-/* 2. Dark Emerald "Job Match Score" Card (Image 2) */
+/* 2. Light Green "Job Match Score" Card */
 .cm-match-card {
-  background: #0d1a1d;
-  border: 1px solid rgba(52, 211, 153, 0.24);
+  background: linear-gradient(180deg, #ffffff 0%, #f0fdf4 100%);
+  border: 1px solid #a7f3d0;
   border-radius: 18px;
   padding: 1.35rem;
-  color: #f8fafc;
-  box-shadow: 0 24px 54px rgba(0, 0, 0, 0.45);
+  color: #064e3b;
+  box-shadow: 0 20px 48px rgba(16, 185, 129, 0.14);
 }
 
 .cm-match-card__head {
@@ -183,7 +185,7 @@
   justify-content: space-between;
   gap: 1rem;
   padding-bottom: 1rem;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  border-bottom: 1px solid #d1fae5;
   margin-bottom: 1.1rem;
   flex-wrap: wrap;
 }
@@ -198,9 +200,9 @@
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: rgba(16, 185, 129, 0.15);
-  border: 1px solid rgba(52, 211, 153, 0.35);
-  color: #34d399;
+  background: #dcfce7;
+  border: 1px solid #86efac;
+  color: #059669;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -210,20 +212,20 @@
   font-family: var(--tw-heading);
   font-size: 1.05rem;
   font-weight: 700;
-  color: #ffffff;
+  color: #064e3b;
   margin: 0;
 }
 
 .cm-match-card__sub {
   font-size: 0.78rem;
-  color: #94a3b8;
+  color: #475569;
   margin: 0;
 }
 
 .cm-match-btn-outline {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  color: #e2e8f0;
+  background: #ffffff;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
   font-size: 0.78rem;
   font-weight: 600;
   padding: 0.42rem 0.85rem;
@@ -236,8 +238,9 @@
 }
 
 .cm-match-btn-outline:hover {
-  border-color: #34d399;
-  color: #34d399;
+  background: #ecfdf5;
+  border-color: #10b981;
+  color: #047857;
 }
 
 .cm-match-card__body {
@@ -280,28 +283,28 @@
   font-family: var(--tw-heading);
   font-size: 2.25rem;
   font-weight: 800;
-  color: #ffffff;
+  color: #064e3b;
   line-height: 1;
 }
 
 .cm-ring-status {
   font-size: 0.8rem;
   font-weight: 700;
-  color: #34d399;
+  color: #059669;
   margin-top: 0.25rem;
 }
 
 .cm-match-note {
   font-size: 0.77rem;
-  color: #94a3b8;
+  color: #475569;
   line-height: 1.45;
   margin-bottom: 0.85rem;
 }
 
 .cm-potential-box {
   width: 100%;
-  background: rgba(16, 185, 129, 0.08);
-  border: 1px solid rgba(52, 211, 153, 0.22);
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
   border-radius: 10px;
   padding: 0.65rem 0.75rem;
   display: flex;
@@ -313,19 +316,19 @@
 .cm-potential-box__val {
   font-weight: 800;
   font-size: 0.92rem;
-  color: #34d399;
+  color: #059669;
   line-height: 1.1;
 }
 
 .cm-potential-box__txt {
   font-size: 0.7rem;
-  color: #cbd5e1;
+  color: #065f46;
   line-height: 1.3;
 }
 
 .cm-kw-panel {
-  background: rgba(255, 255, 255, 0.025);
-  border: 1px solid rgba(148, 163, 184, 0.14);
+  background: #ffffff;
+  border: 1px solid #d1fae5;
   border-radius: 12px;
   padding: 0.9rem;
   margin-bottom: 0.85rem;
@@ -354,21 +357,21 @@
   border-radius: 7px;
   font-size: 0.74rem;
   font-weight: 600;
-  background: rgba(16, 185, 129, 0.14);
-  border: 1px solid rgba(52, 211, 153, 0.32);
-  color: #a7f3d0;
+  background: #dcfce7;
+  border: 1px solid #86efac;
+  color: #065f46;
 }
 
 .cm-kw-chip--miss {
-  background: rgba(217, 119, 6, 0.16);
-  border: 1px solid rgba(245, 158, 11, 0.35);
-  color: #fcd34d;
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  color: #92400e;
 }
 
 .cm-match-tip {
   margin-top: 1rem;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
   border-radius: 12px;
   padding: 0.75rem 0.95rem;
   display: flex;
@@ -383,7 +386,7 @@
   align-items: center;
   gap: 0.55rem;
   font-size: 0.77rem;
-  color: #cbd5e1;
+  color: #065f46;
   flex: 1;
   min-width: 200px;
 }

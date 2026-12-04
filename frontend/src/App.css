@@ -202,6 +202,7 @@ a {
   color: var(--tw-muted);
   padding: 0.45rem 0.9rem;
   border-radius: 8px;
+  white-space: nowrap;
   transition: all 0.2s;
 }
 

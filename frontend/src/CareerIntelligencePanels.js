@@ -137,19 +137,19 @@ export function ReadinessAndInterviewPanel({ readiness, interviewInsights }) {
             <div>
               <div className="d-flex justify-content-between align-items-start gap-2 mb-3">
                 <div>
-                  <h4 className="fw-bold mb-0 text-white" style={{ fontSize: '1.1rem' }}>
-                    <Award size={18} className="me-1" style={{ color: '#34d399' }} />
+                  <h4 className="fw-bold mb-0" style={{ fontSize: '1.1rem', color: '#064e3b' }}>
+                    <Award size={18} className="me-1" style={{ color: '#059669' }} />
                     Interview Probability Insights
                   </h4>
-                  <p className="small mb-0" style={{ color: '#94a3b8' }}>
+                  <p className="small mb-0" style={{ color: '#475569' }}>
                     Profile competitiveness estimate across ATS screening bars
                   </p>
                 </div>
                 <div className="text-end">
-                  <div className="fw-bold fs-4" style={{ color: '#34d399', lineHeight: 1 }}>
+                  <div className="fw-bold fs-4" style={{ color: '#059669', lineHeight: 1 }}>
                     {interviewInsights.competitiveness_score}%
                   </div>
-                  <span className="badge rounded-pill mt-1" style={{ background: 'rgba(16,185,129,0.18)', color: '#a7f3d0' }}>
+                  <span className="badge rounded-pill mt-1" style={{ background: '#dcfce7', color: '#065f46' }}>
                     {interviewInsights.tier}
                   </span>
                 </div>
@@ -157,20 +157,20 @@ export function ReadinessAndInterviewPanel({ readiness, interviewInsights }) {
 
               <div className="d-flex flex-column gap-2 mb-3">
                 {(interviewInsights.factors || []).map((f) => (
-                  <div key={f.factor} className="p-2 px-3 rounded-3" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(148,163,184,0.14)' }}>
+                  <div key={f.factor} className="p-2 px-3 rounded-3" style={{ background: '#ffffff', border: '1px solid #d1fae5' }}>
                     <div className="d-flex justify-content-between align-items-center">
-                      <span className="fw-semibold small text-white">{f.factor}</span>
-                      <span className="small fw-bold" style={{ color: f.impact === 'Positive' ? '#34d399' : '#fbbf24' }}>
+                      <span className="fw-semibold small" style={{ color: '#064e3b' }}>{f.factor}</span>
+                      <span className="small fw-bold" style={{ color: f.impact === 'Positive' ? '#059669' : '#b45309' }}>
                         {f.impact}
                       </span>
                     </div>
-                    <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{f.detail}</div>
+                    <div style={{ fontSize: '0.75rem', color: '#475569' }}>{f.detail}</div>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="p-2 px-3 rounded-3 d-flex align-items-start gap-2" style={{ background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.3)', fontSize: '0.74rem', color: '#fde68a' }}>
+            <div className="p-2 px-3 rounded-3 d-flex align-items-start gap-2" style={{ background: '#fffbeb', border: '1px solid #fcd34d', fontSize: '0.74rem', color: '#92400e' }}>
               <Info size={15} className="flex-shrink-0 mt-1" />
               <span>{interviewInsights.disclaimer}</span>
             </div>
@@ -266,7 +266,7 @@ export function ProjectImprovementAdvisorPanel({ projects = [] }) {
             <div className="p-3 rounded-4 h-100 d-flex flex-column justify-content-between" style={{ background: '#f8fafc', border: '1px solid #e2e8f0' }}>
               <div>
                 <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
-                  <span className="badge rounded-pill" style={{ background: '#0f172a' }}>{proj.target_role}</span>
+                  <span className="badge rounded-pill" style={{ background: '#dcfce7', color: '#065f46' }}>{proj.target_role}</span>
                   <span className="fw-bold small text-success">+{proj.estimated_ats_boost}% ATS</span>
                 </div>
                 <h5 className="fw-bold" style={{ fontSize: '0.96rem', color: '#0f172a' }}>{proj.title}</h5>
@@ -324,49 +324,49 @@ export function CareerPathSimulatorPanel({ simulator }) {
               <div
                 className="p-3 rounded-4 h-100"
                 style={{
-                  background: isTop ? '#0d1a1d' : '#f8fafc',
-                  color: isTop ? '#f8fafc' : '#0f172a',
-                  border: isTop ? '1px solid rgba(52,211,153,0.4)' : '1px solid #e2e8f0',
+                  background: isTop ? '#ecfdf5' : '#f8fafc',
+                  color: isTop ? '#064e3b' : '#0f172a',
+                  border: isTop ? '1px solid #6ee7b7' : '1px solid #e2e8f0',
                 }}
               >
                 <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
                   <div>
                     <span
                       className="badge rounded-pill mb-1"
-                      style={{ background: isTop ? '#10b981' : '#e2e8f0', color: isTop ? '#052e16' : '#334155' }}
+                      style={{ background: isTop ? '#10b981' : '#e2e8f0', color: isTop ? '#ffffff' : '#334155' }}
                     >
                       {path.readiness_level}
                     </span>
                     <h5 className="fw-bold mb-0">{path.path_name}</h5>
                   </div>
                   <div className="text-end">
-                    <div className="fw-bold fs-4" style={{ color: isTop ? '#34d399' : '#2563eb', lineHeight: 1 }}>
+                    <div className="fw-bold fs-4" style={{ color: isTop ? '#059669' : '#2563eb', lineHeight: 1 }}>
                       {path.fit_score}%
                     </div>
-                    <div style={{ fontSize: '0.72rem', color: isTop ? '#94a3b8' : '#64748b' }}>
+                    <div style={{ fontSize: '0.72rem', color: isTop ? '#065f46' : '#64748b' }}>
                       ~{path.estimated_upskill_weeks} wks · {path.salary_band_india}
                     </div>
                   </div>
                 </div>
 
-                <div className="progress mb-2" style={{ height: '7px', background: isTop ? 'rgba(255,255,255,0.12)' : '#e2e8f0' }}>
+                <div className="progress mb-2" style={{ height: '7px', background: isTop ? '#d1fae5' : '#e2e8f0' }}>
                   <div
                     className="progress-bar"
-                    style={{ width: `${path.fit_score}%`, background: isTop ? '#34d399' : '#2563eb' }}
+                    style={{ width: `${path.fit_score}%`, background: isTop ? '#10b981' : '#2563eb' }}
                   />
                 </div>
 
-                <p className="small mb-2" style={{ color: isTop ? '#cbd5e1' : '#475569' }}>{path.focus}</p>
+                <p className="small mb-2" style={{ color: isTop ? '#065f46' : '#475569' }}>{path.focus}</p>
 
                 <div className="small mb-1">
                   <strong>Matched:</strong>{' '}
-                  <span style={{ color: isTop ? '#a7f3d0' : '#059669' }}>
+                  <span style={{ color: '#059669' }}>
                     {(path.matched_skills || []).join(', ') || 'Foundational overlap'}
                   </span>
                 </div>
                 <div className="small">
                   <strong>To Learn:</strong>{' '}
-                  <span style={{ color: isTop ? '#fcd34d' : '#dc2626' }}>
+                  <span style={{ color: isTop ? '#b45309' : '#dc2626' }}>
                     {(path.missing_skills || []).join(', ') || 'Ready for role interviews'}
                   </span>
                 </div>
