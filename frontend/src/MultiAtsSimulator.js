@@ -111,9 +111,9 @@ function GaugeArc({ score = 0, size = 'hero', label = 'Score', suffix = '' }) {
       <svg viewBox={isHero ? '0 0 156 138' : '0 0 78 68'}>
         <defs>
           <linearGradient id={gradId} x1="0%" y1="100%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#312e81" />
-            <stop offset="55%" stopColor="#4f46e5" />
-            <stop offset="100%" stopColor="#9333ea" />
+            <stop offset="0%" stopColor="#065f46" />
+            <stop offset="55%" stopColor="#10b981" />
+            <stop offset="100%" stopColor="#34d399" />
           </linearGradient>
         </defs>
         <circle
@@ -121,7 +121,7 @@ function GaugeArc({ score = 0, size = 'hero', label = 'Score', suffix = '' }) {
           cy={cy}
           r={radius}
           fill="none"
-          stroke="#e9ecf8"
+          stroke="#dcfce7"
           strokeWidth={strokeWidth}
           strokeDasharray={`${arcLength} ${circumference}`}
           strokeLinecap="round"
@@ -204,8 +204,8 @@ function ScoreTrendsChart({ data = [] }) {
       <svg viewBox={`0 0 ${width} ${height}`} className="mats-chart-svg" role="img" aria-label="ATS score comparison curve">
         <defs>
           <linearGradient id="matsAreaFill" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#6366f1" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="#6366f1" stopOpacity="0.02" />
+            <stop offset="0%" stopColor="#10b981" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#10b981" stopOpacity="0.02" />
           </linearGradient>
         </defs>
         {[25, 50, 75].map((pct) => {
@@ -217,16 +217,16 @@ function ScoreTrendsChart({ data = [] }) {
               y1={y}
               x2={width - padX}
               y2={y}
-              stroke="#eef2f7"
+              stroke="#dcfce7"
               strokeDasharray="3 3"
             />
           );
         })}
         <path d={overallArea} fill="url(#matsAreaFill)" />
-        <path d={kwLine} fill="none" stroke="#a855f7" strokeWidth="2.2" strokeLinecap="round" />
-        <path d={overallLine} fill="none" stroke="#4338ca" strokeWidth="2.6" strokeLinecap="round" />
+        <path d={kwLine} fill="none" stroke="#34d399" strokeWidth="2.2" strokeLinecap="round" />
+        <path d={overallLine} fill="none" stroke="#059669" strokeWidth="2.6" strokeLinecap="round" />
         {overallPts.slice(0, data.length).map(([x, y], idx) => (
-          <circle key={idx} cx={x} cy={y} r="3.4" fill="#ffffff" stroke="#4338ca" strokeWidth="2" />
+          <circle key={idx} cx={x} cy={y} r="3.4" fill="#ffffff" stroke="#059669" strokeWidth="2" />
         ))}
       </svg>
       <div className="d-flex justify-content-between px-2" style={{ fontSize: '0.68rem', color: '#64748b' }}>
@@ -237,8 +237,8 @@ function ScoreTrendsChart({ data = [] }) {
         ))}
       </div>
       <div className="d-flex gap-3 mt-2" style={{ fontSize: '0.7rem', color: '#64748b' }}>
-        <span><strong style={{ color: '#4338ca' }}>●</strong> Overall ATS</span>
-        <span><strong style={{ color: '#a855f7' }}>●</strong> Keyword Match</span>
+        <span><strong style={{ color: '#059669' }}>●</strong> Overall ATS</span>
+        <span><strong style={{ color: '#34d399' }}>●</strong> Keyword Match</span>
       </div>
     </div>
   );
@@ -747,7 +747,7 @@ export default function MultiAtsSimulator({ sharedFile = null, onFileChange = nu
                     {resumeMode === 'pdf' ? (
                       <div {...getRootProps()} className="mats-dropzone">
                         <input {...getInputProps()} />
-                        <Upload size={26} style={{ color: '#4f46e5', marginBottom: '0.4rem' }} />
+                        <Upload size={26} style={{ color: '#059669', marginBottom: '0.4rem' }} />
                         {activeFile ? (
                           <>
                             <div className="fw-bold small" style={{ color: '#1e1b4b' }}>{activeFile.name}</div>
@@ -838,7 +838,7 @@ export default function MultiAtsSimulator({ sharedFile = null, onFileChange = nu
                       {jobInputs.map((jd, idx) => (
                         <div key={jd.id} className="mats-jd-card">
                           <div className="mats-jd-card__head">
-                            <span className="badge rounded-pill" style={{ background: '#4f46e5' }}>#{idx + 1}</span>
+                            <span className="badge rounded-pill" style={{ background: '#10b981' }}>#{idx + 1}</span>
                             <div style={{ flex: '1 1 180px' }}>
                               <input
                                 type="text"
@@ -890,7 +890,7 @@ export default function MultiAtsSimulator({ sharedFile = null, onFileChange = nu
                     {/* Left Hero Score + 2x2 Circular Sub-Gauges */}
                     <div className="mats-card mats-gauge-card">
                       <div className="w-100 d-flex justify-content-between align-items-center mb-1">
-                        <span className="small fw-bold" style={{ color: '#4338ca' }}>
+                        <span className="small fw-bold" style={{ color: '#059669' }}>
                           {activeJob ? 'Selected Job' : 'All Jobs Average'}
                         </span>
                         {activeJob && (
@@ -1066,7 +1066,7 @@ export default function MultiAtsSimulator({ sharedFile = null, onFileChange = nu
                     <div className="mats-card">
                       <h5 className="mats-card__title">
                         <span>ATS Score Trends</span>
-                        <Activity size={15} style={{ color: '#6366f1' }} />
+                        <Activity size={15} style={{ color: '#059669' }} />
                       </h5>
                       <ScoreTrendsChart data={simulation.charts?.score_trends || []} />
                     </div>

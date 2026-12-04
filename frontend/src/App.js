@@ -146,7 +146,7 @@ function Navbar({ scrolled, user, onOpenAuth, onLogout, onGoHome, onOpenApplicat
         <div className="tw-navbar__actions">
           <button
             type="button"
-            className="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1"
+            className="btn btn-outline-success btn-sm d-inline-flex align-items-center gap-1"
             style={{ borderRadius: '20px', padding: '0.3rem 0.8rem', fontSize: '0.82rem', fontWeight: 600 }}
             onClick={onOpenApplications}
             title="Track applied jobs, emails, and recruiter replies"
@@ -154,7 +154,7 @@ function Navbar({ scrolled, user, onOpenAuth, onLogout, onGoHome, onOpenApplicat
             <Briefcase size={14} />
             <span>Applied Jobs</span>
             {appliedCount > 0 && (
-              <span className="badge bg-primary text-white ms-1 rounded-pill" style={{ fontSize: '0.7rem' }}>
+              <span className="badge bg-success text-white ms-1 rounded-pill" style={{ fontSize: '0.7rem' }}>
                 {appliedCount}
               </span>
             )}
