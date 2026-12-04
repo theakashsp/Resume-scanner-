@@ -40,6 +40,7 @@ import {
 } from 'lucide-react';
 
 import LiveJobOpenings from './LiveJobOpenings';
+import { getAppliedJobsMapFromStorage } from './appliedJobsStorage';
 import MultiAtsSimulator from './MultiAtsSimulator';
 import {
   BestFitRolesCards,
@@ -528,6 +529,7 @@ function App() {
   const [dashboardView, setDashboardView] = useState('role-match');
 
   const refreshAppliedJobs = useCallback((overrideEmail) => {
+    const localMap = getAppliedJobsMapFromStorage();
     const userEmail =
       (typeof overrideEmail === 'string' && overrideEmail) ||
       authUser?.email ||
@@ -535,41 +537,34 @@ function App() {
       results?.candidate_metadata?.candidate_email ||
       '';
     if (!userEmail) {
-      setAppliedJobsCount(0);
-      setAppliedJobsMap({});
+      setAppliedJobsMap(localMap);
+      setAppliedJobsCount(Object.keys(localMap).length);
       return;
     }
     apiService.getAppliedJobs(userEmail)
       .then((res) => {
+        const remoteMap = {};
         if (res?.applied_keys && Array.isArray(res.applied_keys)) {
-          setAppliedJobsCount(res.applied_keys.length);
           if (res.applications_map && typeof res.applications_map === 'object') {
-            setAppliedJobsMap(res.applications_map);
+            Object.assign(remoteMap, res.applications_map);
           } else {
-            const map = {};
-            res.applied_keys.forEach((k) => { map[k] = { status: 'applied', job_key: k }; });
-            setAppliedJobsMap(map);
+            res.applied_keys.forEach((k) => { remoteMap[k] = { status: 'Applied', job_key: k }; });
           }
-        } else {
-          setAppliedJobsCount(0);
-          setAppliedJobsMap({});
         }
+        const merged = { ...localMap, ...remoteMap };
+        setAppliedJobsMap(merged);
+        setAppliedJobsCount(Object.keys(merged).length);
       })
       .catch(() => {
-        setAppliedJobsCount(0);
-        setAppliedJobsMap({});
+        setAppliedJobsMap(localMap);
+        setAppliedJobsCount(Object.keys(localMap).length);
       });
   }, [authUser?.email, results?.candidate_email, results?.candidate_metadata?.candidate_email]);
 
   const refreshAppliedCount = refreshAppliedJobs;
 
   useEffect(() => {
-    if (authUser?.email) {
-      refreshAppliedJobs(authUser.email);
-    } else {
-      setAppliedJobsCount(0);
-      setAppliedJobsMap({});
-    }
+    refreshAppliedJobs(authUser?.email || '');
   }, [authUser?.email, refreshAppliedJobs]);
 
   const timelineStep = useMemo(() => {
