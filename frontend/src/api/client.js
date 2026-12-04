@@ -214,6 +214,65 @@ export const apiService = {
     return res.data;
   },
 
+  // Multi-ATS Score Simulator
+  async simulateMultiAts({ file = null, resumeText = '', jobDescriptions = [] }) {
+    const formData = new FormData();
+    if (file) {
+      formData.append('file', file, file.name);
+    }
+    if (resumeText && String(resumeText).trim()) {
+      formData.append('resume_text', String(resumeText).trim());
+    }
+    formData.append('job_descriptions_json', JSON.stringify(jobDescriptions));
+
+    const res = await apiClient.post('/api/multi-ats/simulate', formData, {
+      timeout: ANALYZE_TIMEOUT_MS,
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return res.data;
+  },
+
+  // Career Intelligence (8-feature suite + sample text/PDF analysis)
+  async analyzeCareerIntelligence({ file = null, resumeText = '', jobDescription = '' }) {
+    const formData = new FormData();
+    if (file) {
+      formData.append('file', file, file.name);
+    }
+    if (resumeText && String(resumeText).trim()) {
+      formData.append('resume_text', String(resumeText).trim());
+    }
+    if (jobDescription && String(jobDescription).trim()) {
+      formData.append('job_description', String(jobDescription).trim());
+    }
+    const res = await apiClient.post('/api/career-intelligence/analyze', formData, {
+      timeout: ANALYZE_TIMEOUT_MS,
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return res.data;
+  },
+
+  // Resume Version Manager
+  async listResumeVersions(email = '') {
+    const res = await apiClient.get('/api/resume-versions', {
+      params: email ? { email } : {},
+    });
+    return res.data;
+  },
+
+  async saveResumeVersion(payload) {
+    const res = await apiClient.post('/api/resume-versions', payload);
+    return res.data;
+  },
+
+  async deleteResumeVersion(versionId) {
+    const res = await apiClient.delete(`/api/resume-versions/${encodeURIComponent(versionId)}`);
+    return res.data;
+  },
+
   // Healthcheck & readiness
   async checkHealth() {
     const res = await apiClient.get('/health', { timeout: 10000 });

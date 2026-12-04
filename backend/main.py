@@ -64,6 +64,7 @@ from pdf_parser import (
     ScannedPDFError,
     extract_pdf_text,
     extract_pdf_text_from_bytes,
+    validate_pdf_bytes,
 )
 
 # --- [TECH STACK: Pydantic] Data validation and schema definition ---
@@ -80,6 +81,7 @@ from skills import (
     compute_missing_skills,
     detect_domain,
     evaluate_ats_score,
+    extract_experience_details,
     extract_professional_skills,
     infer_roles_from_skills,
     merge_recommended_roles,
@@ -88,6 +90,13 @@ from skills import (
 
 # --- [TECH STACK: ML Role Matcher & Evaluator] ---
 import matcher
+from career_intelligence import (
+    build_career_intelligence_bundle,
+    delete_resume_version,
+    list_resume_versions,
+    save_resume_version,
+)
+from multi_ats import MAX_SIMULATION_JOBS, simulate_multi_ats
 
 _BACKEND_DIR = Path(__file__).resolve().parent
 load_dotenv(_BACKEND_DIR / ".env")
@@ -2001,6 +2010,7 @@ def root(request: Request):
         "stats": "/api/platform-stats",
         "features": "/api/features",
         "analyze": "POST /analyze",
+        "multi_ats_simulate": "POST /api/multi-ats/simulate",
         "fetch_jobs": "POST /api/fetch-jobs",
         "explore_jobs": "GET /api/explore-jobs",
     }
@@ -2464,13 +2474,14 @@ def api_fetch_jobs(body: FetchJobsRequest):
     return {"recommended_roles": roles, **payload}
 
 
-async def _analyze_impl(file: UploadFile, job_description: str | None = None) -> dict[str, Any]:
-    # Prevent path traversal and sanitize filename
+async def _parse_uploaded_resume_pdf(
+    file: UploadFile,
+) -> tuple[str, int | None, JSONResponse | None]:
+    """Validate and extract text + page count from an uploaded PDF resume."""
     clean_fname = Path(file.filename or "").name.lower()
     if not clean_fname.endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Only PDF uploads are supported.")
 
-    # Validate media type if provided
     valid_content_types = {
         "application/pdf",
         "application/x-pdf",
@@ -2486,14 +2497,6 @@ async def _analyze_impl(file: UploadFile, job_description: str | None = None) ->
             detail=f"Invalid file content-type '{file.content_type}'. Expected PDF document.",
         )
 
-    # Validate job description input length
-    if job_description and len(job_description) > 25000:
-        raise HTTPException(
-            status_code=400,
-            detail="Job description exceeds maximum allowed length (25,000 characters).",
-        )
-
-    # Read bytes into memory with size boundary enforcement to protect against memory exhaustion
     try:
         data = await file.read(MAX_PDF_FILE_SIZE_BYTES + 1)
     except Exception as e:
@@ -2505,8 +2508,10 @@ async def _analyze_impl(file: UploadFile, job_description: str | None = None) ->
         mb_limit = MAX_PDF_FILE_SIZE_BYTES // (1024 * 1024)
         raise HTTPException(status_code=413, detail=f"File exceeds maximum allowed size ({mb_limit}MB).")
 
-    # Safe PDF parsing with independent fallback & explicit error categorization
+    page_count: int | None = None
     try:
+        meta = validate_pdf_bytes(data)
+        page_count = meta.get("page_count") or None
         text = _normalize_resume_text(extract_pdf_text_from_bytes(data))
     except EmptyPDFError as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -2515,18 +2520,26 @@ async def _analyze_impl(file: UploadFile, job_description: str | None = None) ->
     except ExcessivePageCountError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except EncryptedPDFError as e:
-        return JSONResponse(status_code=422, content={"error": str(e), "code": "ENCRYPTED_PDF"})
+        return "", None, JSONResponse(status_code=422, content={"error": str(e), "code": "ENCRYPTED_PDF"})
     except ScannedPDFError as e:
-        return JSONResponse(status_code=422, content={"error": str(e), "code": "SCANNED_PDF"})
+        return "", None, JSONResponse(status_code=422, content={"error": str(e), "code": "SCANNED_PDF"})
     except (CorruptedPDFError, PDFProcessingError) as e:
-        return JSONResponse(status_code=422, content={"error": str(e), "code": "CORRUPTED_PDF"})
+        return "", None, JSONResponse(status_code=422, content={"error": str(e), "code": "CORRUPTED_PDF"})
     except Exception as e:
         _log(f"[parse] PDF extraction error: {type(e).__name__}: {e!r}")
-        return JSONResponse(status_code=422, content={"error": INVALID_PDF_TEXT_ERROR, "code": "UNREADABLE_PDF"})
+        return "", None, JSONResponse(status_code=422, content={"error": INVALID_PDF_TEXT_ERROR, "code": "UNREADABLE_PDF"})
 
     if not text:
-        return JSONResponse(status_code=422, content={"error": INVALID_PDF_TEXT_ERROR, "code": "EMPTY_EXTRACTED_TEXT"})
+        return "", page_count, JSONResponse(status_code=422, content={"error": INVALID_PDF_TEXT_ERROR, "code": "EMPTY_EXTRACTED_TEXT"})
 
+    return text, page_count, None
+
+
+def _build_full_analysis_payload(
+    text: str,
+    job_description: str | None = None,
+    page_count: int | None = None,
+) -> dict[str, Any] | JSONResponse:
     try:
         ai = analyze_resume(text, job_description=job_description)
         if ai.get("error"):
@@ -2576,6 +2589,18 @@ async def _analyze_impl(file: UploadFile, job_description: str | None = None) ->
 
         roadmap = ai.get("learning_roadmap") or _roadmap_strings_to_objects(ai.get("custom_roadmap") or [])
         jobs_payload = _build_jobs_payload(recommended_roles)
+        exp_details = extract_experience_details(text)
+        career_intel = build_career_intelligence_bundle(
+            resume_text=text,
+            domain=domain,
+            ats_score=ats,
+            matched_skills=matched,
+            missing_skills=missing,
+            recommended_roles=recommended_roles,
+            exp_details=exp_details,
+            jobs_by_role=jobs_payload.get("jobs_by_role"),
+            page_count=page_count,
+        )
         _increment_analysis_count()
 
         # Privacy-conscious logging: log only non-sensitive operational metrics
@@ -2609,6 +2634,7 @@ async def _analyze_impl(file: UploadFile, job_description: str | None = None) ->
             "candidate_email": details.get("candidate_email", "Not found"),
             "candidate_phone": details.get("candidate_phone", "Not found"),
             "candidate_college": details.get("candidate_college", "Not found"),
+            "career_intelligence": career_intel,
             **jobs_payload,
         }
 
@@ -2644,6 +2670,20 @@ async def _analyze_impl(file: UploadFile, job_description: str | None = None) ->
         )
 
 
+async def _analyze_impl(file: UploadFile, job_description: str | None = None) -> dict[str, Any] | JSONResponse:
+    if job_description and len(job_description) > 25000:
+        raise HTTPException(
+            status_code=400,
+            detail="Job description exceeds maximum allowed length (25,000 characters).",
+        )
+
+    text, page_count, err_resp = await _parse_uploaded_resume_pdf(file)
+    if err_resp is not None:
+        return err_resp
+
+    return _build_full_analysis_payload(text, job_description=job_description, page_count=page_count)
+
+
 @app.post("/analyze")
 async def analyze(
     file: UploadFile = File(..., description="PDF resume"),
@@ -2658,6 +2698,101 @@ async def analyze_compat(
     job_description: str | None = Form(default=None, description="Optional target job description"),
 ):
     return await _analyze_impl(file, job_description=job_description)
+
+
+@app.post("/api/multi-ats/simulate")
+async def multi_ats_simulate(
+    file: UploadFile | None = File(default=None, description="PDF resume"),
+    resume_text: str | None = Form(default=None, description="Optional plain-text resume content"),
+    job_descriptions_json: str = Form(..., description="JSON array of {id, title, company, description}"),
+):
+    """Simulate ATS scoring across multiple job descriptions with keyword, section, readability & formatting audits."""
+    try:
+        parsed_jds = json.loads(job_descriptions_json)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid job_descriptions_json payload. Expected a JSON array.")
+
+    if not isinstance(parsed_jds, list) or len(parsed_jds) == 0:
+        raise HTTPException(status_code=400, detail="Provide at least one job description to simulate.")
+    if len(parsed_jds) > MAX_SIMULATION_JOBS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"You can simulate up to {MAX_SIMULATION_JOBS} job descriptions per run.",
+        )
+
+    for idx, item in enumerate(parsed_jds):
+        if not isinstance(item, dict) or not str(item.get("description") or "").strip():
+            raise HTTPException(status_code=400, detail=f"Job description #{idx + 1} is empty.")
+        if len(str(item.get("description") or "")) > 25000:
+            raise HTTPException(status_code=400, detail=f"Job description #{idx + 1} exceeds 25,000 characters.")
+
+    page_count: int | None = None
+    if file is not None and (file.filename or "").strip():
+        text, page_count, err_resp = await _parse_uploaded_resume_pdf(file)
+        if err_resp is not None:
+            return err_resp
+    elif resume_text and resume_text.strip():
+        text = _normalize_resume_text(resume_text)
+    else:
+        raise HTTPException(status_code=400, detail="Please upload a PDF resume or paste resume text.")
+
+    details = _extract_candidate_details(text)
+    try:
+        sim_result = simulate_multi_ats(text, parsed_jds, page_count=page_count)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    return {
+        **sim_result,
+        "candidate_metadata": details,
+        "candidate_name": details.get("candidate_name", "Not found"),
+        "candidate_email": details.get("candidate_email", "Not found"),
+    }
+
+
+@app.post("/api/career-intelligence/analyze")
+async def career_intelligence_analyze(
+    file: UploadFile | None = File(default=None, description="PDF resume"),
+    resume_text: str | None = Form(default=None, description="Optional plain-text resume"),
+    job_description: str | None = Form(default=None, description="Optional target job description"),
+):
+    """Run full resume analysis + all 8 Career Intelligence modules from PDF or plain text."""
+    page_count: int | None = None
+    if file is not None and (file.filename or "").strip():
+        text, page_count, err_resp = await _parse_uploaded_resume_pdf(file)
+        if err_resp is not None:
+            return err_resp
+    elif resume_text and len(resume_text.strip()) >= 30:
+        text = _normalize_resume_text(resume_text)
+    else:
+        raise HTTPException(status_code=400, detail="Please upload a PDF resume or provide at least 30 characters of resume text.")
+
+    return _build_full_analysis_payload(text, job_description=job_description, page_count=page_count)
+
+
+@app.get("/api/resume-versions")
+def api_list_resume_versions(email: str | None = None):
+    return {"versions": list_resume_versions(user_email=email)}
+
+
+@app.post("/api/resume-versions")
+async def api_save_resume_version(request: Request):
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON payload.")
+    if not isinstance(body, dict) or not str(body.get("version_name") or "").strip():
+        raise HTTPException(status_code=400, detail="version_name is required.")
+    entry = save_resume_version(body)
+    return {"version": entry}
+
+
+@app.delete("/api/resume-versions/{version_id}")
+def api_delete_resume_version(version_id: str):
+    deleted = delete_resume_version(version_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Resume version not found.")
+    return {"deleted": True, "id": version_id}
 
 
 # SPA catch-all route for single-container / unified full-stack hosting

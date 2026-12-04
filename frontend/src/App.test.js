@@ -1,8 +1,102 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import App from './App';
+import { apiService } from './api/client';
+
+jest.mock('./api/client', () => {
+  const actual = jest.requireActual('./api/client');
+  return {
+    ...actual,
+    apiService: {
+      ...actual.apiService,
+      getPlatformStats: jest.fn(),
+      getFeatures: jest.fn(),
+      getAppliedJobs: jest.fn(),
+      listResumeVersions: jest.fn(),
+      analyzeCareerIntelligence: jest.fn(),
+    },
+  };
+});
+
+beforeEach(() => {
+  apiService.getPlatformStats.mockResolvedValue({ total_analyses: 12 });
+  apiService.getFeatures.mockResolvedValue({ features: [] });
+  apiService.getAppliedJobs.mockResolvedValue({ applied_keys: [] });
+  apiService.listResumeVersions.mockResolvedValue({ versions: [] });
+});
 
 test('renders Resume Analyzer branding', () => {
   render(<App />);
   expect(screen.getAllByText(/Resume/i).length).toBeGreaterThan(0);
   expect(screen.getAllByText(/Analyzer/i).length).toBeGreaterThan(0);
+});
+
+test('clicking a sidebar option shows only that section', async () => {
+  window.HTMLElement.prototype.scrollIntoView = jest.fn();
+  apiService.analyzeCareerIntelligence.mockResolvedValueOnce({
+    ats_score: 82,
+    predicted_role: 'Backend Developer',
+    recommended_roles: ['Backend Developer', 'Full Stack Developer'],
+    matched_skills: ['Python', 'FastAPI', 'PostgreSQL'],
+    missing_skills: ['Kubernetes', 'Terraform'],
+    detected_domain: 'Information Technology',
+    learning_roadmap: ['Learn Kubernetes basics'],
+    career_suggestions: 'Focus on container orchestration.',
+    jobs_by_role: {},
+    jobs_count: 0,
+    candidate_metadata: { candidate_name: 'Aarav Sharma', candidate_email: 'aarav@example.com' },
+    career_intelligence: {
+      explainable_recommendations: [
+        {
+          role: 'Backend Developer',
+          confidence_score: 85,
+          why_recommended: ['Matches Python and FastAPI.'],
+        },
+      ],
+      application_readiness: {
+        readiness_score: 84,
+        status: 'Ready to Apply',
+        next_action: 'Start applying.',
+        checklist: [],
+      },
+      interview_insights: {
+        competitiveness_score: 80,
+        tier: 'Highly Competitive',
+        factors: [],
+        disclaimer: 'Not a guaranteed selection probability.',
+      },
+      skill_gap_impact: { total_unlockable_roles: 2, max_projected_score: 90, items: [] },
+      project_advisor: [
+        {
+          title: 'Backend Capstone: Kubernetes Production System',
+          target_role: 'Backend Developer',
+          target_skills: ['Kubernetes'],
+          real_job_alignment: 'Backend Engineer',
+          why_it_helps: 'Covers orchestration.',
+          deliverables: ['Deploy Helm chart'],
+          estimated_ats_boost: 7,
+        },
+      ],
+      career_path_simulator: { best_fit_path: 'Backend Engineering', paths: [] },
+      hiring_trend_forecast: { domain: 'Information Technology', emerging_skills: [] },
+    },
+  });
+
+  render(<App />);
+
+  fireEvent.click(screen.getByRole('button', { name: /Try Sample Resume/i }));
+
+  await waitFor(() => {
+    expect(screen.getByText('Explainable AI Recommendations')).toBeInTheDocument();
+  });
+
+  // Switch to Projects: only Projects content should show, not Job Matches or Explainable AI
+  fireEvent.click(screen.getByRole('button', { name: /Projects/i }));
+  expect(screen.getByText('Project Improvement Advisor')).toBeInTheDocument();
+  expect(screen.queryByText('Explainable AI Recommendations')).not.toBeInTheDocument();
+  expect(screen.queryByText(/Personalized Job Matches/i)).not.toBeInTheDocument();
+
+  // Switch to Skill Gaps: only Skill Gaps content should show
+  fireEvent.click(screen.getByRole('button', { name: /Skill Gaps/i }));
+  expect(screen.getByRole('img', { name: /Skill gap radar chart/i })).toBeInTheDocument();
+  expect(screen.queryByText('Project Improvement Advisor')).not.toBeInTheDocument();
 });
