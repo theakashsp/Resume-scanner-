@@ -204,7 +204,7 @@ export const apiService = {
       formData.append('job_description', String(jobDescription).trim());
     }
 
-    const res = await apiClient.post('/analyze', formData, {
+    const res = await apiClient.post('/api/analyze', formData, {
       timeout: ANALYZE_TIMEOUT_MS,
       headers: {
         'Content-Type': 'multipart/form-data',
@@ -275,7 +275,7 @@ export const apiService = {
 
   // Healthcheck & readiness
   async checkHealth() {
-    const res = await apiClient.get('/health', { timeout: 10000 });
+    const res = await apiClient.get('/api/health', { timeout: 10000 });
     return res.data;
   },
 

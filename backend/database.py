@@ -6,14 +6,17 @@ from __future__ import annotations
 
 import os
 from contextlib import contextmanager
+from pathlib import Path
 from typing import Generator
 
+from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from logger import logger
 from models import Base
 
+load_dotenv(Path(__file__).resolve().parent / ".env")
 _DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 
 # Normalize Heroku/AWS legacy 'postgres://' scheme to SQLAlchemy 'postgresql://'

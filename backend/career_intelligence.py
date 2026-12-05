@@ -627,6 +627,14 @@ def save_resume_version(payload: dict[str, Any]) -> dict[str, Any]:
     return entry
 
 
+def get_resume_version_owner(version_id: str) -> str | None:
+    versions = list_resume_versions()
+    for v in versions:
+        if v.get("id") == version_id:
+            return str(v.get("user_email") or "").strip().lower()
+    return None
+
+
 def delete_resume_version(version_id: str) -> bool:
     fb_deleted = False
     if firebase_service.is_firebase_configured():

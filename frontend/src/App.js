@@ -116,22 +116,17 @@ function BrandName({ variant = 'header' }) {
 function Navbar({
   scrolled,
   user,
+  activePage = 'home',
   onOpenAuth,
   onLogout,
   onGoHome,
+  onNavigate,
   onOpenApplications,
   onGoRecommendedJobs,
-  onOpenInterview,
-  isInterviewOpen = false,
   appliedCount = 0,
   hasResults = false,
 }) {
-  const scrollTo = (id) => {
-    onGoHome?.();
-    setTimeout(() => {
-      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-    }, 50);
-  };
+  const navLinkClass = (pageKey) => (activePage === pageKey ? 'fw-bold text-success' : '');
 
   return (
     <nav className={`tw-navbar ${scrolled ? 'tw-navbar--scrolled' : ''}`}>
@@ -141,25 +136,25 @@ function Navbar({
           <BrandName variant="header" />
         </div>
         <div className="tw-nav">
-          <a href="#home" onClick={(e) => { e.preventDefault(); scrollTo('home'); }}>Home</a>
-          <a href="#services" onClick={(e) => { e.preventDefault(); scrollTo('services'); }}>Services</a>
-          <a href="#upload" onClick={(e) => { e.preventDefault(); scrollTo('upload'); }}>Analyze</a>
-          <a href="#multi-ats" onClick={(e) => { e.preventDefault(); scrollTo('multi-ats'); }}>Multi-ATS Simulator</a>
-          <a
-            href="#ai-interview"
-            className={isInterviewOpen ? 'fw-bold text-success' : ''}
-            onClick={(e) => {
-              e.preventDefault();
-              onOpenInterview?.();
-            }}
-          >
-            <MessageSquare size={14} className="me-1" style={{ verticalAlign: '-2px' }} />
-            AI Interview
-          </a>
-          <a href="#process" onClick={(e) => { e.preventDefault(); scrollTo('process'); }}>Process</a>
+          <a href="#home" className={navLinkClass('home')} onClick={(e) => { e.preventDefault(); onNavigate?.('home'); }}>Home</a>
+          <a href="#services" className={navLinkClass('services')} onClick={(e) => { e.preventDefault(); onNavigate?.('services'); }}>Services</a>
+          <a href="#analyze" className={navLinkClass('analyze')} onClick={(e) => { e.preventDefault(); onNavigate?.('analyze'); }}>Analyze</a>
+          {hasResults && (
+            <a
+              href="#dashboard"
+              className={navLinkClass('dashboard')}
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate?.('dashboard');
+              }}
+            >
+              Career Report
+            </a>
+          )}
           {hasResults && (
             <a
               href="#listings"
+              className={navLinkClass('jobs')}
               onClick={(e) => {
                 e.preventDefault();
                 onGoRecommendedJobs?.();
@@ -168,6 +163,18 @@ function Navbar({
               Recommended Jobs
             </a>
           )}
+          <a href="#multi-ats" className={navLinkClass('multi-ats')} onClick={(e) => { e.preventDefault(); onNavigate?.('multi-ats'); }}>Multi-ATS Simulator</a>
+          <a
+            href="#ai-interview"
+            className={navLinkClass('interview')}
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate?.('interview');
+            }}
+          >
+            <MessageSquare size={14} className="me-1" style={{ verticalAlign: '-2px' }} />
+            AI Interview
+          </a>
         </div>
         <div className="tw-navbar__actions">
           <button
@@ -208,7 +215,7 @@ function Navbar({
               </button>
             </>
           )}
-          <button type="button" className="btn btn-primary tw-btn-primary btn-sm" onClick={() => scrollTo('upload')}>
+          <button type="button" className="btn btn-primary tw-btn-primary btn-sm" onClick={() => onNavigate?.('analyze')}>
             Get Started
           </button>
         </div>
@@ -242,7 +249,17 @@ function StatsBar({ stats }) {
   );
 }
 
-function ServicesGrid({ features }) {
+function ServicesGrid({ features, onSelectService }) {
+  const resolveTarget = (feat) => {
+    const text = `${feat?.id || ''} ${feat?.title || ''}`.toLowerCase();
+    if (text.includes('interview')) return { page: 'interview' };
+    if (text.includes('multi') || text.includes('ats sim')) return { page: 'multi-ats' };
+    if (text.includes('job') || text.includes('listing')) return { page: 'jobs' };
+    if (text.includes('gap') || text.includes('skill')) return { page: 'dashboard', view: 'skill-gaps' };
+    if (text.includes('roadmap') || text.includes('path')) return { page: 'dashboard', view: 'roadmap' };
+    return { page: 'analyze' };
+  };
+
   return (
     <section id="services" className="tw-section tw-section--alt">
       <div className="container">
@@ -250,15 +267,23 @@ function ServicesGrid({ features }) {
           <span className="tw-section-label">Our Services</span>
           <h2 className="tw-section-title">Professional Career Solutions</h2>
           <p className="tw-section-sub">
-            Complete talent intelligence services — like a premium real estate agency, but for your career path
+            Click any solution below to open that dedicated workspace directly
           </p>
         </div>
         <div className="row g-4">
           {(features || []).map((feat) => {
             const Icon = FEATURE_ICONS[feat.icon] || Zap;
+            const target = resolveTarget(feat);
             return (
               <div key={feat.id} className="col-md-6 col-lg-4">
-                <article className="tw-service-card">
+                <article
+                  className="tw-service-card"
+                  role="button"
+                  tabIndex={0}
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => onSelectService?.(target)}
+                  onKeyDown={(e) => e.key === 'Enter' && onSelectService?.(target)}
+                >
                   <div className="tw-service-card__icon">
                     <Icon size={24} strokeWidth={2} />
                   </div>
@@ -406,11 +431,7 @@ function UploadSection({ file, setFile, loading, error, onAnalyze, onAnalyzeSamp
   );
 }
 
-function Footer({ hasResults = false, onOpenInterview }) {
-  const scrollTo = (id) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-  };
-
+function Footer({ hasResults = false, onNavigate }) {
   return (
     <footer className="tw-footer">
       <div className="container">
@@ -422,13 +443,13 @@ function Footer({ hasResults = false, onOpenInterview }) {
           <div className="col-6 col-lg-3">
             <h5>Quick Links</h5>
             <ul>
-              <li><a href="#home" onClick={(e) => { e.preventDefault(); scrollTo('home'); }}>Home</a></li>
-              <li><a href="#services" onClick={(e) => { e.preventDefault(); scrollTo('services'); }}>Services</a></li>
-              <li><a href="#upload" onClick={(e) => { e.preventDefault(); scrollTo('upload'); }}>Analyze</a></li>
-              <li><a href="#multi-ats" onClick={(e) => { e.preventDefault(); scrollTo('multi-ats'); }}>Multi-ATS Simulator</a></li>
-              <li><a href="#ai-interview" onClick={(e) => { e.preventDefault(); onOpenInterview?.(); }}>AI Interview</a></li>
+              <li><a href="#home" onClick={(e) => { e.preventDefault(); onNavigate?.('home'); }}>Home</a></li>
+              <li><a href="#services" onClick={(e) => { e.preventDefault(); onNavigate?.('services'); }}>Services</a></li>
+              <li><a href="#analyze" onClick={(e) => { e.preventDefault(); onNavigate?.('analyze'); }}>Analyze</a></li>
+              <li><a href="#multi-ats" onClick={(e) => { e.preventDefault(); onNavigate?.('multi-ats'); }}>Multi-ATS Simulator</a></li>
+              <li><a href="#ai-interview" onClick={(e) => { e.preventDefault(); onNavigate?.('interview'); }}>AI Interview</a></li>
               {hasResults && (
-                <li><a href="#listings" onClick={(e) => { e.preventDefault(); scrollTo('listings'); }}>Recommended Jobs</a></li>
+                <li><a href="#listings" onClick={(e) => { e.preventDefault(); onNavigate?.('jobs'); }}>Recommended Jobs</a></li>
               )}
             </ul>
           </div>
@@ -553,7 +574,16 @@ function App() {
   const [appliedJobsCount, setAppliedJobsCount] = useState(0);
   const [appliedJobsMap, setAppliedJobsMap] = useState({});
   const [dashboardView, setDashboardView] = useState('role-match');
-  const [showInterviewPage, setShowInterviewPage] = useState(false);
+  const [activePage, setActivePage] = useState('home'); // home | services | analyze | dashboard | jobs | multi-ats | interview
+
+  const openPage = useCallback((page, view = null) => {
+    setAuthPage(null);
+    setActivePage(page);
+    if (view) setDashboardView(view);
+    if (typeof window !== 'undefined' && window.scrollTo) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
 
   const refreshAppliedJobs = useCallback((overrideEmail) => {
     const localMap = getAppliedJobsMapFromStorage();
@@ -708,10 +738,11 @@ function App() {
 
       setResults(data);
       setDashboardView('role-match');
+      setActivePage('dashboard');
       apiService.getPlatformStats().then((stats) => setPlatformStats(stats)).catch(() => {});
-      setTimeout(() => {
-        document.getElementById('dashboard')?.scrollIntoView({ behavior: 'smooth' });
-      }, 300);
+      if (typeof window !== 'undefined' && window.scrollTo) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     } catch (err) {
       setError(formatApiError(err));
     } finally {
@@ -732,9 +763,10 @@ function App() {
       }
       setResults(data);
       setDashboardView('role-match');
-      setTimeout(() => {
-        document.getElementById('dashboard')?.scrollIntoView({ behavior: 'smooth' });
-      }, 300);
+      setActivePage('dashboard');
+      if (typeof window !== 'undefined' && window.scrollTo) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     } catch (err) {
       setError(formatApiError(err));
     } finally {
@@ -799,30 +831,14 @@ function App() {
       <Navbar
         scrolled={scrolled}
         user={authUser}
+        activePage={authPage ? '' : activePage}
         hasResults={Boolean(results)}
-        onOpenAuth={(mode) => {
-          setShowInterviewPage(false);
-          setAuthPage(mode);
-        }}
+        onOpenAuth={(mode) => setAuthPage(mode)}
         onLogout={handleLogout}
-        onGoHome={() => {
-          setAuthPage(null);
-          setShowInterviewPage(false);
-        }}
+        onGoHome={() => openPage('home')}
+        onNavigate={(page) => openPage(page)}
         onOpenApplications={() => setShowApplicationsModal(true)}
-        onGoRecommendedJobs={() => {
-          setAuthPage(null);
-          setShowInterviewPage(false);
-          setDashboardView('role-match');
-          setTimeout(() => {
-            document.getElementById('listings')?.scrollIntoView({ behavior: 'smooth' });
-          }, 80);
-        }}
-        onOpenInterview={() => {
-          setAuthPage(null);
-          setShowInterviewPage(true);
-        }}
-        isInterviewOpen={showInterviewPage && !authPage}
+        onGoRecommendedJobs={() => openPage('jobs')}
         appliedCount={appliedJobsCount}
       />
 
@@ -830,280 +846,338 @@ function App() {
         <SignInPage
           onAuthSuccess={handleAuthSuccess}
           onGoRegister={() => setAuthPage('register')}
-          onGoHome={() => setAuthPage(null)}
+          onGoHome={() => openPage('home')}
         />
       )}
 
       {authPage === 'register' && (
         <RegisterPage
           onGoSignIn={() => setAuthPage('signin')}
-          onGoHome={() => setAuthPage(null)}
+          onGoHome={() => openPage('home')}
         />
       )}
 
-      {!authPage && showInterviewPage && (
+      {!authPage && activePage === 'interview' && (
         <InterviewDashboard
           user={authUser}
           currentResults={results}
-          onOpenAuth={(mode) => {
-            setShowInterviewPage(false);
-            setAuthPage(mode);
-          }}
-          onGoHome={() => setShowInterviewPage(false)}
-          onGoAnalyze={() => {
-            setShowInterviewPage(false);
-            setTimeout(() => {
-              document.getElementById('upload')?.scrollIntoView({ behavior: 'smooth' });
-            }, 80);
-          }}
+          onOpenAuth={(mode) => setAuthPage(mode)}
+          onGoHome={() => openPage('home')}
+          onGoAnalyze={() => openPage('analyze')}
         />
       )}
 
-      {!authPage && !showInterviewPage && (
+      {!authPage && activePage !== 'interview' && (
         <>
-      <CareerMatchHero
-        results={results}
-        onAnalyzeClick={() => document.getElementById('upload')?.scrollIntoView({ behavior: 'smooth' })}
-        onSimulatorClick={() => document.getElementById('multi-ats')?.scrollIntoView({ behavior: 'smooth' })}
-        onViewDashboard={() => document.getElementById('dashboard')?.scrollIntoView({ behavior: 'smooth' })}
-      />
-
-      <div className="container">
-        <div className="tw-hero-search">
-          <StatsBar stats={platformStats} />
-        </div>
-      </div>
-
-      <ServicesGrid features={features} />
-      <UploadSection
-        file={file}
-        setFile={setFile}
-        loading={loading}
-        error={error}
-        onAnalyze={handleAnalyze}
-        onAnalyzeSample={handleAnalyzeSample}
-      />
-      <ProcessSteps step={timelineStep} />
-
-      {loading && (
-        <div className="container">
-          <div className="tw-loading" role="status" aria-live="polite">
-            <Loader2 className="tw-loading__icon" size={36} />
-            <p>Processing your resume…</p>
-            <div className="tw-loading__steps">
-              {loadingSteps.map((label, i) => (
-                <span key={label} className={`tw-loading__step ${loadingStep >= i ? 'tw-loading__step--active' : ''}`}>
-                  {loadingStep > i ? '✓ ' : ''}{label}
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {results && (
-        <section className="tw-section tw-section--alt" id="dashboard">
-          <div className="container">
-            <div className="tw-section-head text-center mb-4">
-              <span className="tw-section-label">Analysis Report</span>
-              <h2 className="tw-section-title">Your Career Profile</h2>
-              <p className="tw-section-sub">Insights derived exclusively from your uploaded resume</p>
-            </div>
-
-            <div className="cm-workspace">
-              <CareerAnalysisSidebar
-                activeView={dashboardView}
-                onSelectView={(view) => {
-                  setDashboardView(view);
-                  setTimeout(() => {
-                    document.getElementById('dashboard-active-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  }, 40);
-                }}
+          {activePage === 'home' && (
+            <>
+              <CareerMatchHero
+                results={results}
+                onAnalyzeClick={() => openPage('analyze')}
+                onSimulatorClick={() => openPage('multi-ats')}
+                onViewDashboard={() => openPage('dashboard')}
               />
 
-              <div id="dashboard-active-panel" className="cm-main-panel" style={{ scrollMarginTop: '90px' }}>
-                {dashboardView === 'role-match' && (
-                  <>
-                    <JobMatchScoreCard
-                      score={results.ats_score ?? 0}
-                      roleTitle={role || 'Target Role'}
-                      subtitle={detectedDomain}
-                      matchedKeywords={matched}
-                      missingKeywords={missing}
-                      actionLabel="Download PDF Report"
-                      onAction={generatePDFReport}
-                      onViewRecommendations={() => setDashboardView('skill-gaps')}
-                    />
-                    <BestFitRolesCards
-                      recommendedRoles={recommendedRoles}
-                      detectedDomain={detectedDomain}
-                      onJumpToJobs={() => document.getElementById('listings')?.scrollIntoView({ behavior: 'smooth' })}
-                    />
-                    <ExplainableAiPanel
-                      recommendations={results.career_intelligence?.explainable_recommendations || []}
-                    />
-                    <div id="listings" className="mt-4">
-                      <LiveJobOpenings
-                        recommendedRoles={recommendedRoles}
-                        jobsByRole={jobsByRole}
-                        jobsMessage={jobsMessage}
-                        jobsCount={jobsCount}
-                        loading={false}
-                        title="Personalized Job Matches — For Your Profile"
-                        subtitle="Verified India openings matching your evaluated resume skills & recommended roles"
-                        candidateProfile={candidateProfile}
-                        appliedJobsMap={appliedJobsMap}
-                        onApplySuccess={refreshAppliedJobs}
-                        onOpenApplications={() => setShowApplicationsModal(true)}
-                      />
-                    </div>
-                  </>
+              <div className="container">
+                <div className="tw-hero-search">
+                  <StatsBar stats={platformStats} />
+                </div>
+              </div>
+
+              <UploadSection
+                file={file}
+                setFile={setFile}
+                loading={loading}
+                error={error}
+                onAnalyze={handleAnalyze}
+                onAnalyzeSample={handleAnalyzeSample}
+              />
+            </>
+          )}
+
+          {activePage === 'services' && (
+            <ServicesGrid
+              features={features}
+              onSelectService={(target) => {
+                if (!target) return;
+                if (target.page === 'dashboard' && !results) {
+                  openPage('analyze');
+                  return;
+                }
+                openPage(target.page, target.view || null);
+              }}
+            />
+          )}
+
+          {activePage === 'analyze' && (
+            <>
+              <UploadSection
+                file={file}
+                setFile={setFile}
+                loading={loading}
+                error={error}
+                onAnalyze={handleAnalyze}
+                onAnalyzeSample={handleAnalyzeSample}
+              />
+              <ProcessSteps step={timelineStep} />
+            </>
+          )}
+
+          {loading && (
+            <div className="container">
+              <div className="tw-loading" role="status" aria-live="polite">
+                <Loader2 className="tw-loading__icon" size={36} />
+                <p>Processing your resume…</p>
+                <div className="tw-loading__steps">
+                  {loadingSteps.map((label, i) => (
+                    <span key={label} className={`tw-loading__step ${loadingStep >= i ? 'tw-loading__step--active' : ''}`}>
+                      {loadingStep > i ? '✓ ' : ''}{label}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activePage === 'jobs' && (
+            <section className="tw-section tw-section--alt" id="listings">
+              <div className="container">
+                {results ? (
+                  <LiveJobOpenings
+                    recommendedRoles={recommendedRoles}
+                    jobsByRole={jobsByRole}
+                    jobsMessage={jobsMessage}
+                    jobsCount={jobsCount}
+                    loading={false}
+                    title="Personalized Job Matches — For Your Profile"
+                    subtitle="Verified India openings matching your evaluated resume skills & recommended roles"
+                    candidateProfile={candidateProfile}
+                    appliedJobsMap={appliedJobsMap}
+                    onApplySuccess={refreshAppliedJobs}
+                    onOpenApplications={() => setShowApplicationsModal(true)}
+                  />
+                ) : (
+                  <div className="tw-card text-center py-5">
+                    <h3>Analyze Your Resume to Unlock Personalized Job Matches</h3>
+                    <p className="text-muted mb-3">Upload your PDF resume or run the sample resume to see tailored job openings.</p>
+                    <button type="button" className="cm-btn-emerald" onClick={() => openPage('analyze')}>
+                      Go to Resume Analyzer
+                    </button>
+                  </div>
                 )}
+              </div>
+            </section>
+          )}
 
-                {dashboardView === 'recruiter-pov' && (
-                  <>
-                    <ReadinessAndInterviewPanel
-                      readiness={results.career_intelligence?.application_readiness}
-                      interviewInsights={results.career_intelligence?.interview_insights}
-                    />
-                    <div className="tw-dashboard__meta mb-4">
-                      {[
-                        ['Candidate Name', candidateName],
-                        ['Email', candidateEmail],
-                        ['Phone', candidatePhone],
-                        ['College', candidateCollege],
-                        ['Domain', detectedDomain],
-                        ['Target Role', role || 'N/A'],
-                        ['Recommended Roles', recommendedRoles.length ? recommendedRoles.join(', ') : 'N/A'],
-                      ].map(([label, val]) => (
-                        <div key={label} className="tw-dashboard__meta-item">
-                          <strong>{label}</strong>
-                          {val}
-                        </div>
-                      ))}
-                    </div>
+          {activePage === 'dashboard' && results && (
+            <section className="tw-section tw-section--alt" id="dashboard">
+              <div className="container">
+                <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+                  <div>
+                    <span className="tw-section-label">Analysis Report</span>
+                    <h2 className="tw-section-title mb-0">Your Career Profile</h2>
+                  </div>
+                  <div className="d-flex gap-2 flex-wrap">
+                    <button type="button" className="btn btn-outline-success btn-sm" onClick={() => openPage('analyze')}>
+                      Upload New Resume
+                    </button>
+                    <button type="button" className="cm-btn-emerald" onClick={() => openPage('interview')}>
+                      Practice AI Interview
+                    </button>
+                  </div>
+                </div>
 
-                    {Array.isArray(results.evidence_explanations) && results.evidence_explanations.length > 0 && (
-                      <div className="tw-card mb-4">
-                        <h3>Recruiter &amp; ATS Evaluation Breakdown</h3>
-                        <ul className="mb-0 ps-3">
-                          {results.evidence_explanations.map((note, idx) => (
-                            <li key={idx} className="mb-2 text-muted">{note}</li>
-                          ))}
-                        </ul>
+                <div className="cm-workspace">
+                  <CareerAnalysisSidebar
+                    activeView={dashboardView}
+                    onSelectView={(view) => setDashboardView(view)}
+                  />
+
+                  <div id="dashboard-active-panel" className="cm-main-panel">
+                    {dashboardView === 'role-match' && (
+                      <>
+                        <JobMatchScoreCard
+                          score={results.ats_score ?? 0}
+                          roleTitle={role || 'Target Role'}
+                          subtitle={detectedDomain}
+                          matchedKeywords={matched}
+                          missingKeywords={missing}
+                          actionLabel="Download PDF Report"
+                          onAction={generatePDFReport}
+                          onViewRecommendations={() => setDashboardView('skill-gaps')}
+                        />
+                        <BestFitRolesCards
+                          recommendedRoles={recommendedRoles}
+                          detectedDomain={detectedDomain}
+                          onJumpToJobs={() => setDashboardView('jobs')}
+                        />
+                        <ExplainableAiPanel
+                          recommendations={results.career_intelligence?.explainable_recommendations || []}
+                        />
+                      </>
+                    )}
+
+                    {dashboardView === 'jobs' && (
+                      <div id="listings">
+                        <LiveJobOpenings
+                          recommendedRoles={recommendedRoles}
+                          jobsByRole={jobsByRole}
+                          jobsMessage={jobsMessage}
+                          jobsCount={jobsCount}
+                          loading={false}
+                          title="Personalized Job Matches — For Your Profile"
+                          subtitle="Verified India openings matching your evaluated resume skills & recommended roles"
+                          candidateProfile={candidateProfile}
+                          appliedJobsMap={appliedJobsMap}
+                          onApplySuccess={refreshAppliedJobs}
+                          onOpenApplications={() => setShowApplicationsModal(true)}
+                        />
                       </div>
                     )}
 
-                    <AiCareerSuggestionsSection
-                      structuredSuggestions={structuredSuggestions}
-                      careerSuggestions={careerSuggestions}
-                    />
-                  </>
-                )}
+                    {dashboardView === 'recruiter-pov' && (
+                      <>
+                        <ReadinessAndInterviewPanel
+                          readiness={results.career_intelligence?.application_readiness}
+                          interviewInsights={results.career_intelligence?.interview_insights}
+                        />
+                        <div className="tw-dashboard__meta mb-4">
+                          {[
+                            ['Candidate Name', candidateName],
+                            ['Email', candidateEmail],
+                            ['Phone', candidatePhone],
+                            ['College', candidateCollege],
+                            ['Domain', detectedDomain],
+                            ['Target Role', role || 'N/A'],
+                            ['Recommended Roles', recommendedRoles.length ? recommendedRoles.join(', ') : 'N/A'],
+                          ].map(([label, val]) => (
+                            <div key={label} className="tw-dashboard__meta-item">
+                              <strong>{label}</strong>
+                              {val}
+                            </div>
+                          ))}
+                        </div>
 
-                {dashboardView === 'skill-gaps' && (
-                  <>
-                    <SkillGapRadarCard
-                      roleTitle={role || 'Target Role'}
-                      recommendedRoles={recommendedRoles}
-                      matchedSkills={matched}
-                      missingSkills={missing}
-                      atsScore={results.ats_score ?? 0}
-                      candidateName={candidateName}
-                      scoringBreakdown={results.scoring_breakdown}
-                    />
-                    <SkillGapImpactPanel impact={results.career_intelligence?.skill_gap_impact} />
-                  </>
-                )}
+                        {Array.isArray(results.evidence_explanations) && results.evidence_explanations.length > 0 && (
+                          <div className="tw-card mb-4">
+                            <h3>Recruiter &amp; ATS Evaluation Breakdown</h3>
+                            <ul className="mb-0 ps-3">
+                              {results.evidence_explanations.map((note, idx) => (
+                                <li key={idx} className="mb-2 text-muted">{note}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
 
-                {dashboardView === 'roadmap' && (
-                  <>
-                    <div className="tw-card mb-4">
-                      <h3>Step-by-Step Career Roadmap</h3>
-                      {roadmap.length > 0 ? (
-                        <ol className="ps-3 mb-0">
-                          {roadmap.map((stepItem, i) => {
-                            const label = typeof stepItem === 'string'
-                              ? stepItem
-                              : stepItem?.title || stepItem?.step || JSON.stringify(stepItem);
-                            const desc = typeof stepItem === 'object' ? stepItem?.description || stepItem?.details : '';
-                            return (
-                              <li key={i} className="mb-3">
-                                <strong style={{ color: '#0f172a' }}>{label}</strong>
-                                {desc && <div className="small text-muted mt-1">{desc}</div>}
-                              </li>
-                            );
-                          })}
-                        </ol>
-                      ) : (
-                        <p className="text-muted mb-0">Explore the AI Career Suggestions below for your next steps.</p>
-                      )}
-                    </div>
-                    <AiCareerSuggestionsSection
-                      structuredSuggestions={structuredSuggestions}
-                      careerSuggestions={careerSuggestions}
-                    />
-                    <div className="text-center mb-4">
-                      <button type="button" className="cm-btn-emerald" onClick={generatePDFReport}>
-                        Download Full Career Report (PDF)
-                      </button>
-                    </div>
-                  </>
-                )}
+                        <AiCareerSuggestionsSection
+                          structuredSuggestions={structuredSuggestions}
+                          careerSuggestions={careerSuggestions}
+                        />
+                      </>
+                    )}
 
-                {dashboardView === 'projects' && (
-                  <>
-                    <ProjectImprovementAdvisorPanel
-                      projects={results.career_intelligence?.project_advisor || []}
-                    />
-                    <GapClosingProjectsPanel
-                      missingSkills={missing}
-                      roleTitle={role || 'Target Role'}
-                    />
-                  </>
-                )}
+                    {dashboardView === 'skill-gaps' && (
+                      <>
+                        <SkillGapRadarCard
+                          roleTitle={role || 'Target Role'}
+                          recommendedRoles={recommendedRoles}
+                          matchedSkills={matched}
+                          missingSkills={missing}
+                          atsScore={results.ats_score ?? 0}
+                          candidateName={candidateName}
+                          scoringBreakdown={results.scoring_breakdown}
+                        />
+                        <SkillGapImpactPanel impact={results.career_intelligence?.skill_gap_impact} />
+                      </>
+                    )}
 
-                {dashboardView === 'progress-check' && (
-                  <>
-                    <ProgressCheckPanel
-                      atsScore={results.ats_score ?? 0}
-                      missingSkills={missing}
-                      onOpenMultiAts={() => document.getElementById('multi-ats')?.scrollIntoView({ behavior: 'smooth' })}
-                    />
-                    <ResumeVersionManagerPanel
-                      currentResults={results}
-                      readinessScore={results.career_intelligence?.application_readiness?.readiness_score ?? 0}
-                      userEmail={authUser?.email || ''}
-                    />
-                  </>
-                )}
+                    {dashboardView === 'roadmap' && (
+                      <>
+                        <div className="tw-card mb-4">
+                          <h3>Step-by-Step Career Roadmap</h3>
+                          {roadmap.length > 0 ? (
+                            <ol className="ps-3 mb-0">
+                              {roadmap.map((stepItem, i) => {
+                                const label = typeof stepItem === 'string'
+                                  ? stepItem
+                                  : stepItem?.title || stepItem?.step || JSON.stringify(stepItem);
+                                const desc = typeof stepItem === 'object' ? stepItem?.description || stepItem?.details : '';
+                                return (
+                                  <li key={i} className="mb-3">
+                                    <strong style={{ color: '#0f172a' }}>{label}</strong>
+                                    {desc && <div className="small text-muted mt-1">{desc}</div>}
+                                  </li>
+                                );
+                              })}
+                            </ol>
+                          ) : (
+                            <p className="text-muted mb-0">Explore the AI Career Suggestions below for your next steps.</p>
+                          )}
+                        </div>
+                        <AiCareerSuggestionsSection
+                          structuredSuggestions={structuredSuggestions}
+                          careerSuggestions={careerSuggestions}
+                        />
+                        <div className="text-center mb-4">
+                          <button type="button" className="cm-btn-emerald" onClick={generatePDFReport}>
+                            Download Full Career Report (PDF)
+                          </button>
+                        </div>
+                      </>
+                    )}
 
-                {dashboardView === 'career-paths' && (
-                  <CareerPathSimulatorPanel
-                    simulator={results.career_intelligence?.career_path_simulator}
-                  />
-                )}
+                    {dashboardView === 'projects' && (
+                      <>
+                        <ProjectImprovementAdvisorPanel
+                          projects={results.career_intelligence?.project_advisor || []}
+                        />
+                        <GapClosingProjectsPanel
+                          missingSkills={missing}
+                          roleTitle={role || 'Target Role'}
+                        />
+                      </>
+                    )}
 
-                {dashboardView === 'hiring-trends' && (
-                  <HiringTrendForecastPanel
-                    forecast={results.career_intelligence?.hiring_trend_forecast}
-                  />
-                )}
+                    {dashboardView === 'progress-check' && (
+                      <>
+                        <ProgressCheckPanel
+                          atsScore={results.ats_score ?? 0}
+                          missingSkills={missing}
+                          onOpenMultiAts={() => openPage('multi-ats')}
+                        />
+                        <ResumeVersionManagerPanel
+                          currentResults={results}
+                          readinessScore={results.career_intelligence?.application_readiness?.readiness_score ?? 0}
+                          userEmail={authUser?.email || ''}
+                        />
+                      </>
+                    )}
+
+                    {dashboardView === 'career-paths' && (
+                      <CareerPathSimulatorPanel
+                        simulator={results.career_intelligence?.career_path_simulator}
+                      />
+                    )}
+
+                    {dashboardView === 'hiring-trends' && (
+                      <HiringTrendForecastPanel
+                        forecast={results.career_intelligence?.hiring_trend_forecast}
+                      />
+                    )}
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
-        </section>
-      )}
+            </section>
+          )}
 
-      <MultiAtsSimulator sharedFile={file} onFileChange={setFile} />
+          {activePage === 'multi-ats' && (
+            <MultiAtsSimulator sharedFile={file} onFileChange={setFile} />
+          )}
 
-      <Footer
-        hasResults={Boolean(results)}
-        onOpenInterview={() => {
-          setAuthPage(null);
-          setShowInterviewPage(true);
-        }}
-      />
+          <Footer
+            hasResults={Boolean(results)}
+            onNavigate={(page) => openPage(page)}
+          />
         </>
       )}
 

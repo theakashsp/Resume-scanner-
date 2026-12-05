@@ -14,6 +14,8 @@ services:
       - PORT=8000
       - APP_ENV=production
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_INTERVIEW_MODEL=${GEMINI_INTERVIEW_MODEL:-gemini-2.5-flash}
+      - GEMINI_LIVE_MODEL=${GEMINI_LIVE_MODEL:-gemini-2.5-flash-native-audio-preview-12-2025}
       - JOBVETTA_API_KEY=${JOBVETTA_API_KEY:-}
       - RAPIDAPI_KEY=${RAPIDAPI_KEY:-}
       - RAPIDAPI_HOST=${RAPIDAPI_HOST:-jsearch.p.rapidapi.com}

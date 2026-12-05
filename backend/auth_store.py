@@ -11,9 +11,12 @@ import json
 import os
 import re
 import secrets
+import threading
 import time
 from pathlib import Path
 from typing import Any
+
+from dotenv import load_dotenv
 
 from database import get_db_session, is_database_configured
 from logger import logger
@@ -21,7 +24,8 @@ import firebase_service
 from models import User, UserSession
 
 _BACKEND_DIR = Path(__file__).resolve().parent
-_DATA_DIR = Path(os.getenv("DATA_DIR", str(_BACKEND_DIR)))
+load_dotenv(_BACKEND_DIR / ".env")
+_DATA_DIR = Path(os.getenv("DATA_DIR", str(_BACKEND_DIR / "data")))
 try:
     _DATA_DIR.mkdir(parents=True, exist_ok=True)
 except OSError:
@@ -30,8 +34,9 @@ _USERS_FILE = _DATA_DIR / "users_data.json"
 _SESSION_TTL_SEC = 60 * 60 * 24 * 14  # 14 days
 _MAX_FAILED_ATTEMPTS = 5
 _LOCKOUT_DURATION_SEC = 15 * 60  # 15 minutes lockout
+_FILE_LOCK = threading.Lock()
 
-# In-memory session and lockout fallback (for JSON mode)
+# In-memory session and lockout cache (backed by JSON file on disk in fallback mode)
 _sessions: dict[str, dict[str, Any]] = {}
 _failed_logins: dict[str, dict[str, Any]] = {}
 
@@ -73,6 +78,32 @@ def _verify_password(password: str, salt: str, expected: str) -> bool:
 # ==============================================================================
 # JSON File Fallback Helpers (Active when DATABASE_URL is not set)
 # ==============================================================================
+def _sessions_file() -> Path:
+    return Path(_USERS_FILE).parent / "sessions_data.json"
+
+
+def _load_sessions_file() -> dict[str, dict[str, Any]]:
+    path = _sessions_file()
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            return data
+    except (json.JSONDecodeError, OSError):
+        pass
+    return {}
+
+
+def _save_sessions_file(sessions_map: dict[str, dict[str, Any]]) -> None:
+    try:
+        path = _sessions_file()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(sessions_map, indent=2), encoding="utf-8")
+    except OSError:
+        pass
+
+
 def _load_users() -> dict[str, Any]:
     if not _USERS_FILE.is_file():
         return {"users": {}}
@@ -86,6 +117,7 @@ def _load_users() -> dict[str, Any]:
 
 
 def _save_users(data: dict[str, Any]) -> None:
+    Path(_USERS_FILE).parent.mkdir(parents=True, exist_ok=True)
     _USERS_FILE.write_text(json.dumps(data, indent=2), encoding="utf-8")
 
 
@@ -276,7 +308,11 @@ def login_user(email: str, password: str) -> dict[str, Any]:
         raise ValueError("Invalid email or password. Please try again.")
 
     _failed_logins.pop(email_n, None)
-    _sessions[token] = {"email": email_n, "expires_at": expires_at}
+    with _FILE_LOCK:
+        _sessions[token] = {"email": email_n, "expires_at": expires_at}
+        disk_sessions = _load_sessions_file()
+        disk_sessions[token] = {"email": email_n, "expires_at": expires_at}
+        _save_sessions_file(disk_sessions)
     logger.info(f"[Auth] Successful login via JSON store: {email_n}")
     return {
         "token": token,
@@ -339,13 +375,23 @@ def get_user_by_token(token: str | None) -> dict[str, Any] | None:
                 "phone": user.phone or "",
             }
 
-    # Option 3: Fallback to in-memory / JSON store
-    session_data = _sessions.get(token)
-    if not session_data:
-        return None
-    if now > float(session_data["expires_at"]):
-        _sessions.pop(token, None)
-        return None
+    # Option 3: Fallback to disk-backed JSON session store
+    with _FILE_LOCK:
+        session_data = _sessions.get(token)
+        if session_data is None:
+            disk_sessions = _load_sessions_file()
+            session_data = disk_sessions.get(token)
+            if session_data:
+                _sessions[token] = session_data
+        if not session_data:
+            return None
+        if now > float(session_data["expires_at"]):
+            _sessions.pop(token, None)
+            disk_sessions = _load_sessions_file()
+            if token in disk_sessions:
+                disk_sessions.pop(token, None)
+                _save_sessions_file(disk_sessions)
+            return None
     data = _load_users()
     user = data["users"].get(session_data["email"])
     if not user:
@@ -379,10 +425,15 @@ def logout(token: str | None) -> None:
                 session.delete(user_session)
                 logger.info("[Auth] User logged out, session terminated from DB.")
 
-    # Delete from in-memory store
-    if token in _sessions:
-        _sessions.pop(token, None)
-        logger.info("[Auth] User logged out, session terminated from memory.")
+    # Delete from in-memory and disk session store
+    with _FILE_LOCK:
+        if token in _sessions:
+            _sessions.pop(token, None)
+        disk_sessions = _load_sessions_file()
+        if token in disk_sessions:
+            disk_sessions.pop(token, None)
+            _save_sessions_file(disk_sessions)
+        logger.info("[Auth] User logged out, session terminated from JSON/memory store.")
 
 
 def reset_failed_attempts(email: str) -> None:

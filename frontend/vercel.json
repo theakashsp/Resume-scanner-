@@ -6,6 +6,18 @@
       "destination": "https://resume-analyzer-api.onrender.com/api/$1"
     },
     {
+      "source": "/analyze",
+      "destination": "https://resume-analyzer-api.onrender.com/analyze"
+    },
+    {
+      "source": "/health",
+      "destination": "https://resume-analyzer-api.onrender.com/health"
+    },
+    {
+      "source": "/ready",
+      "destination": "https://resume-analyzer-api.onrender.com/ready"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

@@ -94,6 +94,7 @@ import matcher
 from career_intelligence import (
     build_career_intelligence_bundle,
     delete_resume_version,
+    get_resume_version_owner,
     list_resume_versions,
     save_resume_version,
 )
@@ -262,11 +263,17 @@ async def request_logging_middleware(request, call_next):
 
 @app.on_event("startup")
 def on_app_startup():
+    fb_ok = False
     if firebase_service.is_firebase_configured():
-        firebase_service.init_firebase()
+        fb_ok = firebase_service.init_firebase()
         firebase_service.sync_local_data_to_firestore(_DATA_DIR)
+    db_ok = False
     if database.is_database_configured():
-        database.init_db()
+        db_ok = database.init_db()
+    _log(
+        f"[startup] Integrations ready | firebase={fb_ok} | storage={firebase_service.is_storage_enabled()} | "
+        f"sql_db={db_ok} | gemini={bool(_genai_client)} | smtp={email_service.is_smtp_configured()}"
+    )
 
 UPLOAD_DIR = "uploads"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
@@ -2183,8 +2190,9 @@ def api_jobs_apply(body: JobApplyRequest, authorization: str | None = Header(def
     if authorization and authorization.lower().startswith("bearer "):
         token = authorization[7:].strip()
         user = auth_store.get_user_by_token(token)
-        if user and user.get("email"):
-            email = user["email"]
+        if not user or not user.get("email"):
+            raise HTTPException(status_code=401, detail="Invalid or expired authentication token.")
+        email = user["email"].strip().lower()
 
     if not email:
         raise HTTPException(status_code=400, detail="Candidate email is required to submit application.")
@@ -2244,12 +2252,18 @@ def api_jobs_apply(body: JobApplyRequest, authorization: str | None = Header(def
     # 2. Local File Persistence (Fallback Store)
     _store_local_application(app_record)
 
+    confirm_msg = (
+        f"Successfully applied to {body.job_title} at {body.company_name}! Confirmation email sent to {email}."
+        if email_res.get("mode") == "smtp_live"
+        else f"Successfully applied to {body.job_title} at {body.company_name}! Recorded in Applied Jobs tracker."
+    )
+
     return {
         "ok": True,
-        "message": f"Successfully applied to {body.job_title} at {body.company_name}! Confirmation email sent.",
+        "message": confirm_msg,
         "application_id": app_id,
         "status": app_record["status"],
-        "email_sent": app_record["email_sent"],
+        "email_sent": email_res.get("mode") == "smtp_live",
         "email_delivery": app_record["email_delivery"],
         "applied_at": app_record["created_at"],
         "job_key": app_record["job_key"],
@@ -2265,8 +2279,9 @@ def api_jobs_applications(authorization: str | None = Header(default=None), emai
     if authorization and authorization.lower().startswith("bearer "):
         token = authorization[7:].strip()
         user = auth_store.get_user_by_token(token)
-        if user and user.get("email"):
-            user_email = user["email"].strip().lower()
+        if not user or not user.get("email"):
+            raise HTTPException(status_code=401, detail="Invalid or expired authentication token.")
+        user_email = user["email"].strip().lower()
 
     if not user_email:
         return {"applications": [], "count": 0, "user_email": ""}
@@ -2306,10 +2321,27 @@ def api_jobs_applications(authorization: str | None = Header(default=None), emai
 
 
 @app.post("/api/jobs/applications/{app_id}/reply")
-def api_jobs_application_reply(app_id: str, body: RecruiterReplyRequest):
+def api_jobs_application_reply(
+    app_id: str,
+    body: RecruiterReplyRequest,
+    authorization: str | None = Header(default=None),
+):
     """
     Records a recruiter reply/follow-up message and updates application status.
     """
+    if authorization and authorization.lower().startswith("bearer "):
+        auth_email = _resolve_user_email_from_auth(authorization)
+        if not auth_email:
+            raise HTTPException(status_code=401, detail="Invalid or expired authentication token.")
+        local_matches = [
+            d for d in _load_local_applications()
+            if str(d.get("id")) == str(app_id) or str(d.get("job_key")) == str(app_id)
+        ]
+        if local_matches:
+            owner_email = str(local_matches[0].get("candidate_email") or "").strip().lower()
+            if owner_email and owner_email != auth_email:
+                raise HTTPException(status_code=403, detail="You do not have permission to update this application.")
+
     reply_entry = {
         "id": str(uuid.uuid4()),
         "message": body.reply_message.strip(),
@@ -2353,8 +2385,9 @@ def api_jobs_applied(authorization: str | None = Header(default=None), email: st
     if authorization and authorization.lower().startswith("bearer "):
         token = authorization[7:].strip()
         user = auth_store.get_user_by_token(token)
-        if user and user.get("email"):
-            user_email = user["email"].strip().lower()
+        if not user or not user.get("email"):
+            raise HTTPException(status_code=401, detail="Invalid or expired authentication token.")
+        user_email = user["email"].strip().lower()
 
     if not user_email:
         return {"applied_keys": [], "applications_map": {}, "count": 0, "user_email": ""}
@@ -2410,6 +2443,7 @@ def api_jobs_applied(authorization: str | None = Header(default=None), email: st
 
 
 @app.get("/health")
+@app.get("/api/health")
 def health():
     ml_model, _ = matcher._load_ml_model()
     return {
@@ -2512,10 +2546,10 @@ def api_fetch_jobs(body: FetchJobsRequest):
     return {"recommended_roles": roles, **payload}
 
 
-async def _parse_uploaded_resume_pdf(
+async def _parse_uploaded_resume_pdf_with_bytes(
     file: UploadFile,
-) -> tuple[str, int | None, JSONResponse | None]:
-    """Validate and extract text + page count from an uploaded PDF resume."""
+) -> tuple[str, int | None, bytes | None, JSONResponse | None]:
+    """Validate and extract text, page count, and raw PDF bytes from an uploaded PDF resume."""
     clean_fname = Path(file.filename or "").name.lower()
     if not clean_fname.endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Only PDF uploads are supported.")
@@ -2558,19 +2592,27 @@ async def _parse_uploaded_resume_pdf(
     except ExcessivePageCountError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except EncryptedPDFError as e:
-        return "", None, JSONResponse(status_code=422, content={"error": str(e), "code": "ENCRYPTED_PDF"})
+        return "", None, None, JSONResponse(status_code=422, content={"error": str(e), "code": "ENCRYPTED_PDF"})
     except ScannedPDFError as e:
-        return "", None, JSONResponse(status_code=422, content={"error": str(e), "code": "SCANNED_PDF"})
+        return "", None, None, JSONResponse(status_code=422, content={"error": str(e), "code": "SCANNED_PDF"})
     except (CorruptedPDFError, PDFProcessingError) as e:
-        return "", None, JSONResponse(status_code=422, content={"error": str(e), "code": "CORRUPTED_PDF"})
+        return "", None, None, JSONResponse(status_code=422, content={"error": str(e), "code": "CORRUPTED_PDF"})
     except Exception as e:
         _log(f"[parse] PDF extraction error: {type(e).__name__}: {e!r}")
-        return "", None, JSONResponse(status_code=422, content={"error": INVALID_PDF_TEXT_ERROR, "code": "UNREADABLE_PDF"})
+        return "", None, None, JSONResponse(status_code=422, content={"error": INVALID_PDF_TEXT_ERROR, "code": "UNREADABLE_PDF"})
 
     if not text:
-        return "", page_count, JSONResponse(status_code=422, content={"error": INVALID_PDF_TEXT_ERROR, "code": "EMPTY_EXTRACTED_TEXT"})
+        return "", page_count, None, JSONResponse(status_code=422, content={"error": INVALID_PDF_TEXT_ERROR, "code": "EMPTY_EXTRACTED_TEXT"})
 
-    return text, page_count, None
+    return text, page_count, data, None
+
+
+async def _parse_uploaded_resume_pdf(
+    file: UploadFile,
+) -> tuple[str, int | None, JSONResponse | None]:
+    """Validate and extract text + page count from an uploaded PDF resume."""
+    text, page_count, _pdf_bytes, err_resp = await _parse_uploaded_resume_pdf_with_bytes(file)
+    return text, page_count, err_resp
 
 
 def _resolve_user_email_from_auth(authorization: str | None) -> str | None:
@@ -2591,6 +2633,7 @@ def _build_full_analysis_payload(
     job_description: str | None = None,
     page_count: int | None = None,
     user_email: str | None = None,
+    pdf_bytes: bytes | None = None,
 ) -> dict[str, Any] | JSONResponse:
     try:
         ai = analyze_resume(text, job_description=job_description)
@@ -2661,6 +2704,18 @@ def _build_full_analysis_payload(
             "resume_excerpt": text[:3000],
             "created_at": time.time(),
         }
+        storage_object_key: str | None = None
+        if pdf_bytes and firebase_service.is_storage_enabled():
+            owner_scope = re.sub(r"[^a-zA-Z0-9_.-]+", "_", user_email or "anonymous")
+            storage_object_key = firebase_service.upload_resume_or_report(
+                pdf_bytes,
+                f"resumes/{owner_scope}/{resume_id}.pdf",
+                content_type="application/pdf",
+                metadata={"resume_id": resume_id, "user_id": user_email or ""},
+            )
+            if storage_object_key:
+                resume_context["storage_object_key"] = storage_object_key
+
         career_intel = build_career_intelligence_bundle(
             resume_text=text,
             domain=domain,
@@ -2708,8 +2763,29 @@ def _build_full_analysis_payload(
             "career_intelligence": career_intel,
             "resume_id": resume_id,
             "resume_context": resume_context,
+            "storage_object_key": storage_object_key,
             **jobs_payload,
         }
+
+        if database.is_database_configured():
+            try:
+                from models import AnalysisRecord
+                with database.get_db_session() as db_sess:
+                    if db_sess is not None:
+                        db_sess.add(
+                            AnalysisRecord(
+                                user_email=user_email or details.get("candidate_email", ""),
+                                candidate_name=details.get("candidate_name", "Unknown")[:255],
+                                detected_domain=domain[:100],
+                                predicted_role=role[:150],
+                                ats_score=ats,
+                                matched_skills=json.dumps(matched[:30]),
+                                missing_skills=json.dumps(missing[:20]),
+                                analysis_source=str(ai.get("_source", "heuristic"))[:50],
+                            )
+                        )
+            except Exception as sql_err:
+                logger.warning(f"[analyze] Could not persist AnalysisRecord to SQL DB: {sql_err}")
 
         if user_email:
             try:
@@ -2759,7 +2835,7 @@ async def _analyze_impl(
             detail="Job description exceeds maximum allowed length (25,000 characters).",
         )
 
-    text, page_count, err_resp = await _parse_uploaded_resume_pdf(file)
+    text, page_count, pdf_bytes, err_resp = await _parse_uploaded_resume_pdf_with_bytes(file)
     if err_resp is not None:
         return err_resp
 
@@ -2769,6 +2845,7 @@ async def _analyze_impl(
         job_description=job_description,
         page_count=page_count,
         user_email=user_email,
+        pdf_bytes=pdf_bytes,
     )
 
 
@@ -2861,9 +2938,10 @@ async def career_intelligence_analyze(
     authorization: str | None = Header(default=None),
 ):
     """Run full resume analysis + all 8 Career Intelligence modules from PDF or plain text."""
+    pdf_bytes: bytes | None = None
     page_count: int | None = None
     if file is not None and (file.filename or "").strip():
-        text, page_count, err_resp = await _parse_uploaded_resume_pdf(file)
+        text, page_count, pdf_bytes, err_resp = await _parse_uploaded_resume_pdf_with_bytes(file)
         if err_resp is not None:
             return err_resp
     elif resume_text and len(resume_text.strip()) >= 30:
@@ -2877,28 +2955,64 @@ async def career_intelligence_analyze(
         job_description=job_description,
         page_count=page_count,
         user_email=user_email,
+        pdf_bytes=pdf_bytes,
     )
 
 
+@app.get("/api/resumes/{resume_id}/download-url")
+def api_get_resume_download_url(resume_id: str, authorization: str | None = Header(default=None)):
+    user_email = _resolve_user_email_from_auth(authorization)
+    if not user_email:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    ctx = interview_repo.get_resume_context(resume_id, user_email)
+    if not ctx:
+        raise HTTPException(status_code=404, detail="Analyzed resume record not found.")
+    obj_key = ctx.get("storage_object_key")
+    if not obj_key:
+        raise HTTPException(status_code=404, detail="No PDF stored in Firebase Cloud Storage for this resume.")
+    signed = firebase_service.generate_presigned_download_url(str(obj_key), expiration_sec=900)
+    if not signed:
+        raise HTTPException(status_code=503, detail="Firebase Cloud Storage is not configured or URL generation failed.")
+    return {"resume_id": resume_id, "download_url": signed, "expires_in_seconds": 900}
+
+
 @app.get("/api/resume-versions")
-def api_list_resume_versions(email: str | None = None):
-    return {"versions": list_resume_versions(user_email=email)}
+def api_list_resume_versions(email: str | None = None, authorization: str | None = Header(default=None)):
+    scoped_email = email
+    if authorization and authorization.lower().startswith("bearer "):
+        auth_email = _resolve_user_email_from_auth(authorization)
+        if not auth_email:
+            raise HTTPException(status_code=401, detail="Invalid or expired authentication token.")
+        scoped_email = auth_email
+    return {"versions": list_resume_versions(user_email=scoped_email)}
 
 
 @app.post("/api/resume-versions")
-async def api_save_resume_version(request: Request):
+async def api_save_resume_version(request: Request, authorization: str | None = Header(default=None)):
     try:
         body = await request.json()
     except Exception:
         raise HTTPException(status_code=400, detail="Invalid JSON payload.")
     if not isinstance(body, dict) or not str(body.get("version_name") or "").strip():
         raise HTTPException(status_code=400, detail="version_name is required.")
+    if authorization and authorization.lower().startswith("bearer "):
+        auth_email = _resolve_user_email_from_auth(authorization)
+        if not auth_email:
+            raise HTTPException(status_code=401, detail="Invalid or expired authentication token.")
+        body = {**body, "user_email": auth_email}
     entry = save_resume_version(body)
     return {"version": entry}
 
 
 @app.delete("/api/resume-versions/{version_id}")
-def api_delete_resume_version(version_id: str):
+def api_delete_resume_version(version_id: str, authorization: str | None = Header(default=None)):
+    if authorization and authorization.lower().startswith("bearer "):
+        auth_email = _resolve_user_email_from_auth(authorization)
+        if not auth_email:
+            raise HTTPException(status_code=401, detail="Invalid or expired authentication token.")
+        owner = get_resume_version_owner(version_id)
+        if owner is not None and owner and owner != auth_email:
+            raise HTTPException(status_code=403, detail="You do not have permission to delete this resume version.")
     deleted = delete_resume_version(version_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="Resume version not found.")

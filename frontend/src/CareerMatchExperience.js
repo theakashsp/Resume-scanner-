@@ -295,6 +295,12 @@ export function CareerAnalysisSidebar({ activeView, onSelectView }) {
       icon: Search,
     },
     {
+      id: 'jobs',
+      title: 'Recommended Jobs',
+      subtitle: 'Live openings to apply',
+      icon: Briefcase,
+    },
+    {
       id: 'roadmap',
       title: 'Roadmap',
       subtitle: 'Step-by-step plan',

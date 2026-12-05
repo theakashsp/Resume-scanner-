@@ -16,7 +16,11 @@ import time
 from pathlib import Path
 from typing import Any
 
+from dotenv import load_dotenv
+
 from logger import logger
+
+load_dotenv(Path(__file__).resolve().parent / ".env")
 
 # Lazy-loaded Firebase Admin SDK singletons
 _firebase_app: Any = None

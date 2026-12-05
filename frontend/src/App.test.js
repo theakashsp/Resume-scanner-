@@ -99,4 +99,19 @@ test('clicking a sidebar option shows only that section', async () => {
   fireEvent.click(screen.getByRole('button', { name: /Skill Gaps/i }));
   expect(screen.getByRole('img', { name: /Skill gap radar chart/i })).toBeInTheDocument();
   expect(screen.queryByText('Project Improvement Advisor')).not.toBeInTheDocument();
+
+  // Switch to Recommended Jobs via sidebar: only Job Matches should show
+  fireEvent.click(screen.getByRole('button', { name: /Recommended Jobs/i }));
+  expect(screen.getByText(/Personalized Job Matches — For Your Profile/i)).toBeInTheDocument();
+  expect(screen.queryByRole('img', { name: /Skill gap radar chart/i })).not.toBeInTheDocument();
+
+  // Switch to Services from navbar: only Services should show
+  fireEvent.click(screen.getAllByRole('link', { name: /Services/i })[0]);
+  expect(screen.getByText(/Professional Career Solutions/i)).toBeInTheDocument();
+  expect(screen.queryByText(/Personalized Job Matches/i)).not.toBeInTheDocument();
+
+  // Switch to AI Interview from navbar: only AI Interview should show
+  fireEvent.click(screen.getAllByRole('link', { name: /AI Interview/i })[0]);
+  expect(screen.getByText(/AI Interview Preparation/i)).toBeInTheDocument();
+  expect(screen.queryByText(/Professional Career Solutions/i)).not.toBeInTheDocument();
 });
