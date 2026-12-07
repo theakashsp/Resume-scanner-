@@ -10,6 +10,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { apiService } from './api/client';
+import applicationsApi from './applications/applicationsApi';
 import {
   buildJobKey,
   getAppliedJobsMapFromStorage,
@@ -120,9 +121,12 @@ function JobCard({ job, index, onDirectApply, isApplied, onOpenApplications }) {
                   }}
                   onClick={onOpenApplications}
                 >
-                  View Applied
+                  View Reports
                 </button>
               )}
+            </div>
+            <div className="text-muted" style={{ fontSize: '0.7rem' }}>
+              External portal · Company confirmation unavailable
             </div>
             <a
               href={j.redirect_url}
@@ -262,7 +266,39 @@ export default function LiveJobOpenings({
 
     // Also persist to backend if candidate email is available
     const candidateEmail = candidateProfile?.email || '';
-    if (candidateEmail) {
+    let hasAuthToken = false;
+    try {
+      const authRaw = localStorage.getItem('ra_auth');
+      hasAuthToken = Boolean(authRaw && JSON.parse(authRaw)?.token);
+    } catch {
+      hasAuthToken = false;
+    }
+
+    if (hasAuthToken) {
+      applicationsApi
+        .submitApplication({
+          job_id: key,
+          company: job.company_name,
+          job_title: job.job_title,
+          job_description_reference: job.role_category || '',
+          job_location: job.location || 'India',
+          salary_range: job.salary_range || 'Competitive CTC',
+          employment_type: job.job_employment_type || 'Full-time',
+          apply_url: job.redirect_url || '',
+          portal_name: job.portal || 'Official Website',
+          application_method: 'external_portal',
+          candidate_name: candidateProfile?.name || 'Candidate',
+          candidate_email: candidateEmail,
+          candidate_phone: candidateProfile?.phone || '',
+          resume_id: candidateProfile?.resumeId || null,
+          resume_reference: candidateProfile?.predictedRole
+            ? `${candidateProfile.predictedRole} Resume`
+            : 'Uploaded Resume',
+          ats_score: Number(candidateProfile?.atsScore || 0),
+          candidate_marked_submitted: false,
+        })
+        .catch(() => {});
+    } else if (candidateEmail) {
       apiService
         .applyToJob({
           job_title: job.job_title,

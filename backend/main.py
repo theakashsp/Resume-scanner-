@@ -98,6 +98,7 @@ from career_intelligence import (
     list_resume_versions,
     save_resume_version,
 )
+from applications_engine import router as applications_router
 from interview_engine import router as interview_router
 from interview_engine.firestore_repository import repository as interview_repo
 from multi_ats import MAX_SIMULATION_JOBS, simulate_multi_ats
@@ -241,6 +242,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(interview_router)
+app.include_router(applications_router)
 
 # Mount React static files if frontend build exists
 if _spa_build_path and (_spa_build_path / "static").is_dir():

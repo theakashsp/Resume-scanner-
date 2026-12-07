@@ -1,0 +1,100 @@
+/* My Applications & Application Confirmation Reports Dashboard */
+
+.app-rep-page {
+  background: linear-gradient(180deg, #f0fdf4 0%, #ecfdf5 45%, #ffffff 100%);
+  min-height: calc(100vh - 80px);
+  padding: 2rem 0 4rem;
+  color: #064e3b;
+}
+
+.app-rep-header {
+  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+  border: 1px solid #a7f3d0;
+  border-radius: 18px;
+  padding: 1.5rem 1.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.app-rep-stat {
+  background: #ffffff;
+  border: 1px solid #bbf7d0;
+  border-radius: 14px;
+  padding: 1rem 1.15rem;
+}
+
+.app-rep-stat__val {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: #064e3b;
+  line-height: 1.1;
+}
+
+.app-rep-stat__lbl {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #047857;
+  margin-top: 0.25rem;
+}
+
+.app-rep-card {
+  background: #ffffff;
+  border: 1px solid #d1fae5;
+  border-radius: 16px;
+  padding: 1.25rem 1.5rem;
+  box-shadow: 0 8px 24px rgba(6, 78, 59, 0.05);
+}
+
+.app-rep-table th {
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #047857;
+  border-bottom: 1.5px solid #d1fae5;
+  font-weight: 700;
+}
+
+.app-rep-table td {
+  vertical-align: middle;
+  border-bottom: 1px solid #ecfdf5;
+  padding: 0.85rem 0.65rem;
+}
+
+.app-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.app-status-pill--confirmed {
+  background: #dcfce7;
+  color: #065f46;
+  border: 1px solid #86efac;
+}
+
+.app-status-pill--unavailable {
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+
+.app-status-pill--pending {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+
+.app-status-pill--interview {
+  background: #e0f2fe;
+  color: #075985;
+  border: 1px solid #7dd3fc;
+}
+
+.app-status-pill--rejected {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+}

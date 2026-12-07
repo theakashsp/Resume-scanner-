@@ -44,6 +44,7 @@ import LiveJobOpenings from './LiveJobOpenings';
 import { getAppliedJobsMapFromStorage } from './appliedJobsStorage';
 import MultiAtsSimulator from './MultiAtsSimulator';
 import InterviewDashboard from './interview/InterviewDashboard';
+import ApplicationReportsPage from './applications/ApplicationReportsPage';
 import {
   BestFitRolesCards,
   CareerAnalysisSidebar,
@@ -175,14 +176,24 @@ function Navbar({
             <MessageSquare size={14} className="me-1" style={{ verticalAlign: '-2px' }} />
             AI Interview
           </a>
+          <a
+            href="#applications"
+            className={navLinkClass('applications')}
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate?.('applications');
+            }}
+          >
+            Application Reports
+          </a>
         </div>
         <div className="tw-navbar__actions">
           <button
             type="button"
             className="btn btn-outline-success btn-sm d-inline-flex align-items-center gap-1"
             style={{ borderRadius: '20px', padding: '0.3rem 0.8rem', fontSize: '0.82rem', fontWeight: 600 }}
-            onClick={onOpenApplications}
-            title="Track applied jobs, emails, and recruiter replies"
+            onClick={() => onNavigate?.('applications')}
+            title="View My Applications, Company Confirmations & PDF Reports"
           >
             <Briefcase size={14} />
             <span>Applied Jobs</span>
@@ -448,6 +459,7 @@ function Footer({ hasResults = false, onNavigate }) {
               <li><a href="#analyze" onClick={(e) => { e.preventDefault(); onNavigate?.('analyze'); }}>Analyze</a></li>
               <li><a href="#multi-ats" onClick={(e) => { e.preventDefault(); onNavigate?.('multi-ats'); }}>Multi-ATS Simulator</a></li>
               <li><a href="#ai-interview" onClick={(e) => { e.preventDefault(); onNavigate?.('interview'); }}>AI Interview</a></li>
+              <li><a href="#applications" onClick={(e) => { e.preventDefault(); onNavigate?.('applications'); }}>Application Reports</a></li>
               {hasResults && (
                 <li><a href="#listings" onClick={(e) => { e.preventDefault(); onNavigate?.('jobs'); }}>Recommended Jobs</a></li>
               )}
@@ -575,6 +587,7 @@ function App() {
   const [appliedJobsMap, setAppliedJobsMap] = useState({});
   const [dashboardView, setDashboardView] = useState('role-match');
   const [activePage, setActivePage] = useState('home'); // home | services | analyze | dashboard | jobs | multi-ats | interview
+  const [selectedSkillRole, setSelectedSkillRole] = useState('');
 
   const openPage = useCallback((page, view = null) => {
     setAuthPage(null);
@@ -737,6 +750,7 @@ function App() {
       }
 
       setResults(data);
+      setSelectedSkillRole(data?.predicted_role || data?.target_role || '');
       setDashboardView('role-match');
       setActivePage('dashboard');
       apiService.getPlatformStats().then((stats) => setPlatformStats(stats)).catch(() => {});
@@ -762,6 +776,7 @@ function App() {
         return;
       }
       setResults(data);
+      setSelectedSkillRole(data?.predicted_role || data?.target_role || '');
       setDashboardView('role-match');
       setActivePage('dashboard');
       if (typeof window !== 'undefined' && window.scrollTo) {
@@ -799,6 +814,7 @@ function App() {
       college: candidateCollege !== 'Not found' ? candidateCollege : '',
       matchedSkills: matched,
       predictedRole: role || 'Software Developer',
+      resumeId: results?.resume_id || null,
       atsScore: results?.ats_score ?? 85,
     };
   }, [candidateName, candidateEmail, candidatePhone, candidateCollege, matched, role, authUser, results]);
@@ -954,7 +970,7 @@ function App() {
                     candidateProfile={candidateProfile}
                     appliedJobsMap={appliedJobsMap}
                     onApplySuccess={refreshAppliedJobs}
-                    onOpenApplications={() => setShowApplicationsModal(true)}
+                    onOpenApplications={() => openPage('applications')}
                   />
                 ) : (
                   <div className="tw-card text-center py-5">
@@ -1009,6 +1025,11 @@ function App() {
                         <BestFitRolesCards
                           recommendedRoles={recommendedRoles}
                           detectedDomain={detectedDomain}
+                          selectedRole={selectedSkillRole || role}
+                          onSelectRole={(chosenRole) => {
+                            setSelectedSkillRole(chosenRole);
+                            setDashboardView('skill-gaps');
+                          }}
                           onJumpToJobs={() => setDashboardView('jobs')}
                         />
                         <ExplainableAiPanel
@@ -1030,7 +1051,7 @@ function App() {
                           candidateProfile={candidateProfile}
                           appliedJobsMap={appliedJobsMap}
                           onApplySuccess={refreshAppliedJobs}
-                          onOpenApplications={() => setShowApplicationsModal(true)}
+                          onOpenApplications={() => openPage('applications')}
                         />
                       </div>
                     )}
@@ -1086,6 +1107,8 @@ function App() {
                           atsScore={results.ats_score ?? 0}
                           candidateName={candidateName}
                           scoringBreakdown={results.scoring_breakdown}
+                          selectedRole={selectedSkillRole || role || 'Target Role'}
+                          onSelectRole={setSelectedSkillRole}
                         />
                         <SkillGapImpactPanel impact={results.career_intelligence?.skill_gap_impact} />
                       </>
@@ -1172,6 +1195,16 @@ function App() {
 
           {activePage === 'multi-ats' && (
             <MultiAtsSimulator sharedFile={file} onFileChange={setFile} />
+          )}
+
+          {activePage === 'applications' && (
+            <ApplicationReportsPage
+              user={authUser}
+              currentResults={results}
+              onOpenAuth={(mode) => setAuthPage(mode)}
+              onGoHome={() => openPage('home')}
+              onApplicationsChanged={refreshAppliedCount}
+            />
           )}
 
           <Footer

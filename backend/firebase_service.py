@@ -301,6 +301,21 @@ def get_multi_ats_col() -> Any | None:
     return _get_col("multi_ats_simulations")
 
 
+def get_user_applications_col(user_id: str) -> Any | None:
+    """User-isolated Firestore subcollection: users/{userId}/applications."""
+    db = get_firestore_client()
+    if db is None:
+        return None
+    clean_uid = str(user_id or "").strip().lower()
+    if not clean_uid:
+        return None
+    return db.collection("users").document(clean_uid).collection("applications")
+
+
+def get_application_audit_logs_col() -> Any | None:
+    return _get_col("application_audit_logs")
+
+
 # ------------------------------------------------------------------------------
 # Firestore Operations for Job Applications
 # ------------------------------------------------------------------------------

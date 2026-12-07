@@ -380,6 +380,173 @@ export function CareerAnalysisSidebar({ activeView, onSelectView }) {
   );
 }
 
+const ROLE_SKILL_BENCHMARKS = [
+  {
+    match: ['data analyst', 'business intelligence', 'analytics'],
+    skills: [
+      { name: 'SQL', desired: 5 },
+      { name: 'Python', desired: 4 },
+      { name: 'Excel', desired: 4 },
+      { name: 'Tableau', desired: 4 },
+      { name: 'Power BI', desired: 4 },
+      { name: 'Statistics', desired: 4 },
+    ],
+    desiredAxes: { tech: 84, tools: 88, domain: 86, soft: 82, proof: 80, ats: 84 },
+  },
+  {
+    match: ['java', 'spring'],
+    skills: [
+      { name: 'Java', desired: 5 },
+      { name: 'Spring Boot', desired: 5 },
+      { name: 'SQL', desired: 4 },
+      { name: 'REST APIs', desired: 4 },
+      { name: 'Docker', desired: 4 },
+      { name: 'Microservices', desired: 4 },
+    ],
+    desiredAxes: { tech: 90, tools: 86, domain: 88, soft: 78, proof: 86, ats: 85 },
+  },
+  {
+    match: ['mern'],
+    skills: [
+      { name: 'MongoDB', desired: 4 },
+      { name: 'Express.js', desired: 4 },
+      { name: 'React', desired: 5 },
+      { name: 'Node.js', desired: 5 },
+      { name: 'JavaScript', desired: 5 },
+      { name: 'REST APIs', desired: 4 },
+    ],
+    desiredAxes: { tech: 88, tools: 90, domain: 84, soft: 80, proof: 86, ats: 84 },
+  },
+  {
+    match: ['full stack', 'fullstack'],
+    skills: [
+      { name: 'React', desired: 5 },
+      { name: 'JavaScript', desired: 5 },
+      { name: 'Node.js', desired: 4 },
+      { name: 'TypeScript', desired: 4 },
+      { name: 'SQL', desired: 4 },
+      { name: 'Docker', desired: 4 },
+    ],
+    desiredAxes: { tech: 88, tools: 89, domain: 85, soft: 82, proof: 86, ats: 85 },
+  },
+  {
+    match: ['python'],
+    skills: [
+      { name: 'Python', desired: 5 },
+      { name: 'FastAPI', desired: 4 },
+      { name: 'Django', desired: 4 },
+      { name: 'PostgreSQL', desired: 4 },
+      { name: 'Docker', desired: 4 },
+      { name: 'Pytest', desired: 4 },
+    ],
+    desiredAxes: { tech: 90, tools: 85, domain: 86, soft: 78, proof: 85, ats: 84 },
+  },
+  {
+    match: ['backend', 'api engineer'],
+    skills: [
+      { name: 'Node.js', desired: 4 },
+      { name: 'Python', desired: 4 },
+      { name: 'SQL', desired: 5 },
+      { name: 'REST APIs', desired: 5 },
+      { name: 'Redis', desired: 4 },
+      { name: 'Docker', desired: 4 },
+    ],
+    desiredAxes: { tech: 90, tools: 86, domain: 88, soft: 78, proof: 87, ats: 85 },
+  },
+  {
+    match: ['frontend', 'ui developer', 'react developer'],
+    skills: [
+      { name: 'React', desired: 5 },
+      { name: 'JavaScript', desired: 5 },
+      { name: 'TypeScript', desired: 4 },
+      { name: 'CSS', desired: 4 },
+      { name: 'HTML', desired: 4 },
+      { name: 'Testing', desired: 4 },
+    ],
+    desiredAxes: { tech: 86, tools: 90, domain: 84, soft: 82, proof: 85, ats: 84 },
+  },
+  {
+    match: ['devops', 'cloud', 'sre', 'platform'],
+    skills: [
+      { name: 'Docker', desired: 5 },
+      { name: 'Kubernetes', desired: 5 },
+      { name: 'AWS', desired: 5 },
+      { name: 'Terraform', desired: 4 },
+      { name: 'CI/CD', desired: 4 },
+      { name: 'Linux', desired: 4 },
+    ],
+    desiredAxes: { tech: 89, tools: 92, domain: 88, soft: 76, proof: 88, ats: 84 },
+  },
+  {
+    match: ['ai', 'machine learning', 'ml', 'data scientist', 'nlp'],
+    skills: [
+      { name: 'Python', desired: 5 },
+      { name: 'Machine Learning', desired: 5 },
+      { name: 'TensorFlow', desired: 4 },
+      { name: 'PyTorch', desired: 4 },
+      { name: 'SQL', desired: 4 },
+      { name: 'LLMs', desired: 4 },
+    ],
+    desiredAxes: { tech: 92, tools: 87, domain: 91, soft: 79, proof: 87, ats: 84 },
+  },
+  {
+    match: ['vlsi', 'rtl', 'asic', 'fpga', 'semiconductor'],
+    skills: [
+      { name: 'Verilog', desired: 5 },
+      { name: 'SystemVerilog', desired: 5 },
+      { name: 'UVM', desired: 4 },
+      { name: 'Static Timing Analysis', desired: 4 },
+      { name: 'RTL Design', desired: 5 },
+      { name: 'Synthesis', desired: 4 },
+    ],
+    desiredAxes: { tech: 92, tools: 88, domain: 93, soft: 76, proof: 86, ats: 84 },
+  },
+  {
+    match: ['embedded', 'firmware', 'iot'],
+    skills: [
+      { name: 'C', desired: 5 },
+      { name: 'C++', desired: 4 },
+      { name: 'RTOS', desired: 4 },
+      { name: 'Microcontrollers', desired: 5 },
+      { name: 'I2C/SPI/UART', desired: 4 },
+      { name: 'Embedded Linux', desired: 4 },
+    ],
+    desiredAxes: { tech: 90, tools: 87, domain: 90, soft: 76, proof: 86, ats: 83 },
+  },
+];
+
+function getRoleBenchmark(roleName) {
+  const low = String(roleName || '').toLowerCase();
+  const found = ROLE_SKILL_BENCHMARKS.find((entry) => entry.match.some((kw) => low.includes(kw)));
+  if (found) return found;
+  return {
+    skills: [
+      { name: 'Python', desired: 4 },
+      { name: 'JavaScript', desired: 4 },
+      { name: 'SQL', desired: 4 },
+      { name: 'Git', desired: 4 },
+      { name: 'REST APIs', desired: 4 },
+      { name: 'System Design', desired: 4 },
+    ],
+    desiredAxes: { tech: 88, tools: 84, domain: 85, soft: 80, proof: 82, ats: 86 },
+  };
+}
+
+function skillMatchesList(targetSkill, candidateSkills) {
+  const t = String(targetSkill || '').toLowerCase().trim();
+  if (!t) return false;
+  return (candidateSkills || []).some((cs) => {
+    const c = String(cs || '').toLowerCase().trim();
+    if (!c) return false;
+    if (c === t) return true;
+    if (t === 'express.js' && c.includes('express')) return true;
+    if (t === 'node.js' && c.includes('node')) return true;
+    if (t === 'ci/cd' && (c.includes('ci/cd') || c.includes('cicd') || c.includes('github actions'))) return true;
+    if (t === 'llms' && (c.includes('llm') || c.includes('gemini') || c.includes('genai'))) return true;
+    return c.length >= 3 && t.length >= 3 && (c.includes(t) || t.includes(c));
+  });
+}
+
 /**
  * Skill Gap Radar Chart + Star Proficiency Table (Image 1 UX).
  */
@@ -391,13 +558,21 @@ export function SkillGapRadarCard({
   atsScore = 75,
   candidateName = 'Candidate',
   scoringBreakdown = null,
+  selectedRole: controlledRole = null,
+  onSelectRole = null,
 }) {
   const roleChoices = useMemo(() => {
     const list = [roleTitle, ...(recommendedRoles || [])].filter(Boolean);
     return Array.from(new Set(list));
   }, [roleTitle, recommendedRoles]);
 
-  const [selectedRole, setSelectedRole] = useState(roleChoices[0] || roleTitle);
+  const [internalRole, setInternalRole] = useState(roleChoices[0] || roleTitle);
+  const selectedRole = controlledRole || internalRole || roleChoices[0] || roleTitle;
+
+  const handleRoleChange = (nextRole) => {
+    setInternalRole(nextRole);
+    onSelectRole?.(nextRole);
+  };
 
   const initials = useMemo(() => {
     const clean = String(candidateName || '').trim();
@@ -409,47 +584,73 @@ export function SkillGapRadarCard({
       .join('');
   }, [candidateName]);
 
-  // 6 Radar Axes comparing My Skills (blue) vs Job Role Desired (emerald)
+  // Role-specific skill proficiency evaluation comparing candidate's matchedSkills against the selected role
+  const proficiencyRows = useMemo(() => {
+    const benchmark = getRoleBenchmark(selectedRole);
+    const isPrimaryRole =
+      String(selectedRole || '').trim().toLowerCase() === String(roleTitle || '').trim().toLowerCase();
+
+    const orderedCandidates = [];
+    const seen = new Set();
+    const pushSkill = (name, desired, forceGap = null) => {
+      const clean = String(name || '').trim();
+      const key = clean.toLowerCase();
+      if (!clean || seen.has(key)) return;
+      seen.add(key);
+      const isMatched =
+        forceGap === false ? true : forceGap === true ? false : skillMatchesList(clean, matchedSkills);
+      orderedCandidates.push({
+        skill: clean,
+        myLevel: isMatched ? (desired >= 5 ? 5 : 4) : orderedCandidates.length % 2 === 0 ? 1 : 2,
+        desired,
+        hasGap: !isMatched,
+      });
+    };
+
+    if (isPrimaryRole && (missingSkills.length > 0 || matchedSkills.length > 0)) {
+      missingSkills.slice(0, 4).forEach((s, idx) => pushSkill(s, idx === 2 ? 5 : 4, true));
+      benchmark.skills.forEach((b) => pushSkill(b.name, b.desired));
+      matchedSkills.slice(0, 4).forEach((s) => pushSkill(s, 4, false));
+    } else {
+      benchmark.skills.forEach((b) => pushSkill(b.name, b.desired));
+    }
+
+    // Sort gaps first or keep crisp 6-row balance
+    const gaps = orderedCandidates.filter((r) => r.hasGap);
+    const matches = orderedCandidates.filter((r) => !r.hasGap);
+    return [...gaps.slice(0, 4), ...matches.slice(0, Math.max(2, 6 - Math.min(4, gaps.length)))].slice(0, 6);
+  }, [selectedRole, roleTitle, matchedSkills, missingSkills]);
+
+  // 6 Radar Axes comparing My Skills (blue) vs Selected Job Role Desired (emerald)
   const radarAxes = useMemo(() => {
-    const skillRatio = matchedSkills.length / Math.max(1, matchedSkills.length + missingSkills.length);
-    const techScore = Math.min(100, Math.max(25, Math.round(skillRatio * 100)));
-    const toolsScore = Math.min(100, Math.max(30, Math.round((scoringBreakdown?.skill_coverage_score ?? atsScore) * 0.95)));
-    const evidenceScore = Math.min(100, Math.max(30, Math.round(scoringBreakdown?.practical_evidence_score ?? atsScore * 0.9)));
+    const benchmark = getRoleBenchmark(selectedRole);
+    const dAxes = benchmark.desiredAxes;
+    const totalRows = Math.max(1, proficiencyRows.length);
+    const roleMatchedCount = proficiencyRows.filter((r) => !r.hasGap).length;
+    const roleRatio = roleMatchedCount / totalRows;
+
+    const baseSkillScore = Math.round(28 + roleRatio * 68);
+    const toolsScore = Math.min(
+      100,
+      Math.max(25, Math.round(baseSkillScore * 0.65 + (scoringBreakdown?.skill_coverage_score ?? atsScore) * 0.35)),
+    );
+    const domainScore = Math.min(100, Math.max(25, Math.round(32 + roleRatio * 62)));
+    const evidenceScore = Math.min(
+      100,
+      Math.max(30, Math.round((scoringBreakdown?.practical_evidence_score ?? atsScore * 0.9) * (0.75 + roleRatio * 0.25))),
+    );
     const qualityScore = Math.min(100, Math.max(35, Math.round(scoringBreakdown?.general_quality_score ?? atsScore)));
-    const domainScore = Math.min(100, Math.max(35, Math.round(atsScore * 0.95)));
     const softScore = Math.min(100, Math.max(40, Math.round((qualityScore + evidenceScore) / 2)));
 
     return [
-      { label: 'Technical Skills', my: techScore, desired: 88 },
-      { label: 'Tools & Stack', my: toolsScore, desired: 84 },
-      { label: 'Domain Depth', my: domainScore, desired: 85 },
-      { label: 'Soft Skills', my: softScore, desired: 80 },
-      { label: 'Practical Proof', my: evidenceScore, desired: 82 },
-      { label: 'ATS Structure', my: qualityScore, desired: 86 },
+      { label: 'Technical Skills', my: baseSkillScore, desired: dAxes.tech },
+      { label: 'Tools & Stack', my: toolsScore, desired: dAxes.tools },
+      { label: 'Domain Depth', my: domainScore, desired: dAxes.domain },
+      { label: 'Soft Skills', my: softScore, desired: dAxes.soft },
+      { label: 'Practical Proof', my: evidenceScore, desired: dAxes.proof },
+      { label: 'ATS Structure', my: qualityScore, desired: dAxes.ats },
     ];
-  }, [matchedSkills, missingSkills, atsScore, scoringBreakdown]);
-
-  // Proficiency rows (Image 1 right table)
-  const proficiencyRows = useMemo(() => {
-    const rows = [];
-    missingSkills.slice(0, 4).forEach((skill, idx) => {
-      rows.push({
-        skill,
-        myLevel: idx % 2 === 0 ? 1 : 2,
-        desired: idx === 2 ? 5 : 4,
-        hasGap: true,
-      });
-    });
-    matchedSkills.slice(0, Math.max(2, 6 - rows.length)).forEach((skill, idx) => {
-      rows.push({
-        skill,
-        myLevel: idx === 0 ? 5 : 4,
-        desired: 4,
-        hasGap: false,
-      });
-    });
-    return rows.slice(0, 6);
-  }, [matchedSkills, missingSkills]);
+  }, [selectedRole, proficiencyRows, atsScore, scoringBreakdown]);
 
   // Build SVG radar polygon points
   const cx = 135;
@@ -475,7 +676,7 @@ export function SkillGapRadarCard({
           <select
             className="cm-role-select"
             value={selectedRole}
-            onChange={(e) => setSelectedRole(e.target.value)}
+            onChange={(e) => handleRoleChange(e.target.value)}
             aria-label="Select target role for skill radar"
           >
             {roleChoices.map((r) => (
@@ -683,7 +884,13 @@ export function ProgressCheckPanel({ atsScore = 75, missingSkills = [], onOpenMu
   );
 }
 
-export function BestFitRolesCards({ recommendedRoles = [], detectedDomain = '', onJumpToJobs }) {
+export function BestFitRolesCards({
+  recommendedRoles = [],
+  detectedDomain = '',
+  selectedRole = '',
+  onSelectRole = null,
+  onJumpToJobs,
+}) {
   const topThree = (recommendedRoles || []).slice(0, 3);
   if (!topThree.length) return null;
 
@@ -692,7 +899,9 @@ export function BestFitRolesCards({ recommendedRoles = [], detectedDomain = '', 
       <div className="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
         <div>
           <h3 className="mb-0">Top 3 Best-Fit Roles</h3>
-          <p className="text-muted small mb-0">Calibrated to your {detectedDomain || 'career'} skill profile</p>
+          <p className="text-muted small mb-0">
+            Click any role below to inspect its role-specific Skill Gap chart &amp; required skills
+          </p>
         </div>
         {onJumpToJobs && (
           <button type="button" className="btn btn-outline-success btn-sm rounded-pill px-3 fw-semibold" onClick={onJumpToJobs}>
@@ -701,25 +910,34 @@ export function BestFitRolesCards({ recommendedRoles = [], detectedDomain = '', 
         )}
       </div>
       <div className="row g-3">
-        {topThree.map((r, idx) => (
-          <div key={r} className="col-md-4">
-            <div
-              className="p-3 rounded-4 h-100"
-              style={{
-                background: idx === 0 ? '#ecfdf5' : '#f8fafc',
-                border: idx === 0 ? '1px solid #6ee7b7' : '1px solid #e2e8f0',
-              }}
-            >
-              <span className="badge rounded-pill mb-2" style={{ background: idx === 0 ? '#059669' : '#475569' }}>
-                #{idx + 1} Best Fit
-              </span>
-              <h5 className="fw-bold mb-1" style={{ color: '#0f172a', fontSize: '1rem' }}>{r}</h5>
-              <p className="text-muted small mb-0">
-                Strong overlap with your extracted skills and domain experience.
-              </p>
+        {topThree.map((r, idx) => {
+          const isSelected = selectedRole ? selectedRole === r : idx === 0;
+          return (
+            <div key={r} className="col-md-4">
+              <div
+                role={onSelectRole ? 'button' : undefined}
+                tabIndex={onSelectRole ? 0 : undefined}
+                onClick={() => onSelectRole?.(r)}
+                onKeyDown={(e) => e.key === 'Enter' && onSelectRole?.(r)}
+                className="p-3 rounded-4 h-100"
+                style={{
+                  cursor: onSelectRole ? 'pointer' : 'default',
+                  background: isSelected ? '#ecfdf5' : '#f8fafc',
+                  border: isSelected ? '1.5px solid #10b981' : '1px solid #e2e8f0',
+                  transition: 'all 0.15s ease',
+                }}
+              >
+                <span className="badge rounded-pill mb-2" style={{ background: idx === 0 || isSelected ? '#059669' : '#475569' }}>
+                  #{idx + 1} Best Fit
+                </span>
+                <h5 className="fw-bold mb-1" style={{ color: '#0f172a', fontSize: '1rem' }}>{r}</h5>
+                <p className="text-muted small mb-0">
+                  {onSelectRole ? 'Click to view skill gaps & readiness for this role.' : 'Strong overlap with your extracted skills and domain experience.'}
+                </p>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

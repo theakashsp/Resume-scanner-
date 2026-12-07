@@ -40,12 +40,12 @@ describe('CareerMatch UX Components', () => {
     expect(onSelectView).toHaveBeenCalledWith('skill-gaps');
   });
 
-  test('renders SkillGapRadarCard with radar SVG and proficiency gap table', () => {
+  test('renders SkillGapRadarCard and dynamically updates skills & gaps when role changes', () => {
     render(
       <SkillGapRadarCard
         roleTitle="Data Analyst"
-        recommendedRoles={['Data Analyst', 'Business Intelligence Analyst']}
-        matchedSkills={['SQL', 'Python']}
+        recommendedRoles={['Data Analyst', 'Java Backend Developer', 'Full Stack Developer']}
+        matchedSkills={['Python', 'Java']}
         missingSkills={['Tableau', 'Looker']}
         atsScore={74}
         candidateName="Riya Sen"
@@ -57,6 +57,21 @@ describe('CareerMatch UX Components', () => {
     expect(screen.getByText('Tableau')).toBeInTheDocument();
     expect(screen.getAllByText('Proficiency Gap').length).toBeGreaterThan(0);
     expect(screen.getAllByText('No Gap').length).toBeGreaterThan(0);
+
+    // Switch role to Java Backend Developer -> role skills and proficiency match must update
+    const select = screen.getByLabelText(/Select target role for skill radar/i);
+    fireEvent.change(select, { target: { value: 'Java Backend Developer' } });
+
+    expect(screen.getByRole('heading', { name: 'Java Backend Developer' })).toBeInTheDocument();
+    expect(screen.getByText('Spring Boot')).toBeInTheDocument();
+    expect(screen.queryByText('Tableau')).not.toBeInTheDocument();
+    expect(screen.getByText('Java')).toBeInTheDocument();
+
+    // Switch role to Full Stack Developer -> React/Node/TypeScript appear instead of Spring Boot
+    fireEvent.change(select, { target: { value: 'Full Stack Developer' } });
+    expect(screen.getByRole('heading', { name: 'Full Stack Developer' })).toBeInTheDocument();
+    expect(screen.getByText('React')).toBeInTheDocument();
+    expect(screen.queryByText('Spring Boot')).not.toBeInTheDocument();
   });
 
   test('JobMatchScoreCard displays dynamic score and missing keywords', () => {
