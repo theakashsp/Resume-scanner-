@@ -98,3 +98,36 @@
   color: #991b1b;
   border: 1px solid #fca5a5;
 }
+
+@media (max-width: 768px) {
+  .app-rep-page {
+    padding: 1.15rem 0 2.5rem;
+  }
+  .app-rep-header {
+    padding: 1.1rem 1rem;
+    border-radius: 14px;
+  }
+  .app-rep-stat {
+    padding: 0.85rem 0.9rem;
+  }
+  .app-rep-stat__val {
+    font-size: 1.32rem;
+  }
+  .app-rep-card {
+    padding: 1rem 0.85rem;
+    border-radius: 14px;
+  }
+  .app-rep-table th,
+  .app-rep-table td {
+    padding: 0.65rem 0.45rem;
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .app-rep-header h1,
+  .app-rep-header h2 {
+    font-size: 1.28rem;
+  }
+}

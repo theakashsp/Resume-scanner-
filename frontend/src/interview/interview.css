@@ -294,3 +294,53 @@
   font-weight: 600;
   color: #047857;
 }
+
+@media (max-width: 768px) {
+  .iv-page {
+    padding: 1.15rem 0 2.5rem;
+  }
+  .iv-header {
+    padding: 1.1rem 1rem;
+    border-radius: 14px;
+  }
+  .iv-header__title {
+    font-size: 1.32rem;
+  }
+  .iv-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 0.3rem;
+  }
+  .iv-tab {
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 0.45rem 0.85rem;
+    font-size: 0.82rem;
+  }
+  .iv-card {
+    padding: 1.05rem;
+    border-radius: 14px;
+  }
+  .iv-score-circle {
+    width: 82px;
+    height: 82px;
+  }
+  .iv-score-circle__val {
+    font-size: 1.3rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .iv-header__sub {
+    font-size: 0.86rem;
+  }
+  .iv-timer {
+    width: 100%;
+    justify-content: center;
+  }
+  .iv-option-btn {
+    padding: 0.72rem 0.8rem;
+    font-size: 0.88rem;
+  }
+}

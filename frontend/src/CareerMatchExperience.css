@@ -676,4 +676,88 @@
   .cm-match-card__body {
     grid-template-columns: 1fr;
   }
+  .cm-hero {
+    padding: 2rem 0 2.5rem;
+  }
+  .cm-hero::after {
+    width: 75%;
+    right: -25%;
+    opacity: 0.45;
+  }
+  .cm-hero__title {
+    font-size: 1.75rem;
+  }
+  .cm-sidebar {
+    padding: 0.85rem 0.75rem;
+  }
+  .cm-sidebar__nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+  .cm-sidebar__item {
+    padding: 0.55rem 0.6rem;
+    gap: 0.5rem;
+    border: 1px solid #eef2f7;
+  }
+  .cm-sidebar__icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+  }
+  .cm-sidebar__title {
+    font-size: 0.8rem;
+  }
+  .cm-sidebar__sub {
+    display: none;
+  }
+  .cm-radar-shell {
+    padding: 1rem;
+    border-radius: 16px;
+  }
+  .cm-radar-role-title {
+    font-size: 1.2rem;
+  }
+  .cm-radar-topbar {
+    gap: 0.65rem;
+  }
+  .cm-radar-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .cm-role-select {
+    flex: 1;
+    max-width: 100%;
+  }
+  .cm-radar-box {
+    padding: 0.65rem;
+  }
+  .cm-radar-box svg {
+    max-width: 100%;
+    height: auto;
+  }
+  .cm-prof-table {
+    font-size: 0.8rem;
+  }
+  .cm-prof-table th,
+  .cm-prof-table td {
+    padding: 0.45rem 0.4rem;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 420px) {
+  .cm-sidebar__nav {
+    grid-template-columns: 1fr;
+  }
+  .cm-ring-wrap {
+    width: 124px;
+    height: 124px;
+  }
+  .cm-ring-pct {
+    font-size: 1.85rem;
+  }
+  .cm-match-tip__text {
+    min-width: 0;
+  }
 }

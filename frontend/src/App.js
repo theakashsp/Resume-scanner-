@@ -38,6 +38,8 @@ import {
   LogOut,
   User,
   MessageSquare,
+  Menu,
+  X,
 } from 'lucide-react';
 
 import LiveJobOpenings from './LiveJobOpenings';
@@ -127,26 +129,39 @@ function Navbar({
   appliedCount = 0,
   hasResults = false,
 }) {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navLinkClass = (pageKey) => (activePage === pageKey ? 'fw-bold text-success' : '');
+
+  const handleNavAction = (cb) => {
+    setMobileMenuOpen(false);
+    cb?.();
+  };
 
   return (
     <nav className={`tw-navbar ${scrolled ? 'tw-navbar--scrolled' : ''}`}>
       <div className="container tw-navbar__inner">
-        <div className="tw-brand" role="button" tabIndex={0} onClick={onGoHome} onKeyDown={(e) => e.key === 'Enter' && onGoHome?.()} style={{ cursor: 'pointer' }}>
+        <div
+          className="tw-brand"
+          role="button"
+          tabIndex={0}
+          onClick={() => handleNavAction(onGoHome)}
+          onKeyDown={(e) => e.key === 'Enter' && handleNavAction(onGoHome)}
+          style={{ cursor: 'pointer' }}
+        >
           <div className="tw-brand__icon">RA</div>
           <BrandName variant="header" />
         </div>
         <div className="tw-nav">
-          <a href="#home" className={navLinkClass('home')} onClick={(e) => { e.preventDefault(); onNavigate?.('home'); }}>Home</a>
-          <a href="#services" className={navLinkClass('services')} onClick={(e) => { e.preventDefault(); onNavigate?.('services'); }}>Services</a>
-          <a href="#analyze" className={navLinkClass('analyze')} onClick={(e) => { e.preventDefault(); onNavigate?.('analyze'); }}>Analyze</a>
+          <a href="#home" className={navLinkClass('home')} onClick={(e) => { e.preventDefault(); handleNavAction(() => onNavigate?.('home')); }}>Home</a>
+          <a href="#services" className={navLinkClass('services')} onClick={(e) => { e.preventDefault(); handleNavAction(() => onNavigate?.('services')); }}>Services</a>
+          <a href="#analyze" className={navLinkClass('analyze')} onClick={(e) => { e.preventDefault(); handleNavAction(() => onNavigate?.('analyze')); }}>Analyze</a>
           {hasResults && (
             <a
               href="#dashboard"
               className={navLinkClass('dashboard')}
               onClick={(e) => {
                 e.preventDefault();
-                onNavigate?.('dashboard');
+                handleNavAction(() => onNavigate?.('dashboard'));
               }}
             >
               Career Report
@@ -158,19 +173,19 @@ function Navbar({
               className={navLinkClass('jobs')}
               onClick={(e) => {
                 e.preventDefault();
-                onGoRecommendedJobs?.();
+                handleNavAction(onGoRecommendedJobs);
               }}
             >
               Recommended Jobs
             </a>
           )}
-          <a href="#multi-ats" className={navLinkClass('multi-ats')} onClick={(e) => { e.preventDefault(); onNavigate?.('multi-ats'); }}>Multi-ATS Simulator</a>
+          <a href="#multi-ats" className={navLinkClass('multi-ats')} onClick={(e) => { e.preventDefault(); handleNavAction(() => onNavigate?.('multi-ats')); }}>Multi-ATS Simulator</a>
           <a
             href="#ai-interview"
             className={navLinkClass('interview')}
             onClick={(e) => {
               e.preventDefault();
-              onNavigate?.('interview');
+              handleNavAction(() => onNavigate?.('interview'));
             }}
           >
             <MessageSquare size={14} className="me-1" style={{ verticalAlign: '-2px' }} />
@@ -181,7 +196,7 @@ function Navbar({
             className={navLinkClass('applications')}
             onClick={(e) => {
               e.preventDefault();
-              onNavigate?.('applications');
+              handleNavAction(() => onNavigate?.('applications'));
             }}
           >
             Application Reports
@@ -190,13 +205,13 @@ function Navbar({
         <div className="tw-navbar__actions">
           <button
             type="button"
-            className="btn btn-outline-success btn-sm d-inline-flex align-items-center gap-1"
+            className="btn btn-outline-success btn-sm d-inline-flex align-items-center gap-1 tw-nav-applied-btn"
             style={{ borderRadius: '20px', padding: '0.3rem 0.8rem', fontSize: '0.82rem', fontWeight: 600 }}
-            onClick={() => onNavigate?.('applications')}
+            onClick={() => handleNavAction(() => onNavigate?.('applications'))}
             title="View My Applications, Company Confirmations & PDF Reports"
           >
             <Briefcase size={14} />
-            <span>Applied Jobs</span>
+            <span className="tw-nav-applied-label">Applied Jobs</span>
             {appliedCount > 0 && (
               <span className="badge bg-success text-white ms-1 rounded-pill" style={{ fontSize: '0.7rem' }}>
                 {appliedCount}
@@ -209,28 +224,82 @@ function Navbar({
                 <User size={16} />
                 {user.name}
               </span>
-              <button type="button" className="tw-nav-icon-btn" onClick={onLogout} title="Sign out" aria-label="Sign out">
+              <button type="button" className="tw-nav-icon-btn" onClick={() => handleNavAction(onLogout)} title="Sign out" aria-label="Sign out">
                 <LogOut size={18} />
                 <span>Sign out</span>
               </button>
             </>
           ) : (
             <>
-              <button type="button" className="tw-nav-icon-btn" onClick={() => onOpenAuth('register')} title="Register" aria-label="Register">
+              <button type="button" className="tw-nav-icon-btn" onClick={() => handleNavAction(() => onOpenAuth('register'))} title="Register" aria-label="Register">
                 <UserPlus size={18} />
                 <span>Register</span>
               </button>
-              <button type="button" className="tw-nav-icon-btn" onClick={() => onOpenAuth('signin')} title="Sign in" aria-label="Sign in">
+              <button type="button" className="tw-nav-icon-btn" onClick={() => handleNavAction(() => onOpenAuth('signin'))} title="Sign in" aria-label="Sign in">
                 <LogIn size={18} />
                 <span>Sign in</span>
               </button>
             </>
           )}
-          <button type="button" className="btn btn-primary tw-btn-primary btn-sm" onClick={() => onNavigate?.('analyze')}>
+          <button type="button" className="btn btn-primary tw-btn-primary btn-sm tw-nav-cta" onClick={() => handleNavAction(() => onNavigate?.('analyze'))}>
             Get Started
+          </button>
+          <button
+            type="button"
+            className="tw-mobile-toggle"
+            aria-label="Toggle navigation menu"
+            aria-expanded={mobileMenuOpen}
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+          >
+            {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
       </div>
+
+      {mobileMenuOpen && (
+        <div className="tw-mobile-drawer" role="region" aria-label="Mobile navigation">
+          <div className="container tw-mobile-drawer__inner">
+            <div className="tw-mobile-drawer__links">
+              <a href="#home" className={`tw-mobile-link ${activePage === 'home' ? 'tw-mobile-link--active' : ''}`} onClick={(e) => { e.preventDefault(); handleNavAction(() => onNavigate?.('home')); }}>Home</a>
+              <a href="#services" className={`tw-mobile-link ${activePage === 'services' ? 'tw-mobile-link--active' : ''}`} onClick={(e) => { e.preventDefault(); handleNavAction(() => onNavigate?.('services')); }}>Services</a>
+              <a href="#analyze" className={`tw-mobile-link ${activePage === 'analyze' ? 'tw-mobile-link--active' : ''}`} onClick={(e) => { e.preventDefault(); handleNavAction(() => onNavigate?.('analyze')); }}>Analyze</a>
+              {hasResults && (
+                <a href="#dashboard" className={`tw-mobile-link ${activePage === 'dashboard' ? 'tw-mobile-link--active' : ''}`} onClick={(e) => { e.preventDefault(); handleNavAction(() => onNavigate?.('dashboard')); }}>Career Report</a>
+              )}
+              {hasResults && (
+                <a href="#listings" className={`tw-mobile-link ${activePage === 'jobs' ? 'tw-mobile-link--active' : ''}`} onClick={(e) => { e.preventDefault(); handleNavAction(onGoRecommendedJobs); }}>Recommended Jobs</a>
+              )}
+              <a href="#multi-ats" className={`tw-mobile-link ${activePage === 'multi-ats' ? 'tw-mobile-link--active' : ''}`} onClick={(e) => { e.preventDefault(); handleNavAction(() => onNavigate?.('multi-ats')); }}>Multi-ATS Simulator</a>
+              <a href="#ai-interview" className={`tw-mobile-link ${activePage === 'interview' ? 'tw-mobile-link--active' : ''}`} onClick={(e) => { e.preventDefault(); handleNavAction(() => onNavigate?.('interview')); }}>
+                <MessageSquare size={15} className="me-1" />
+                AI Interview
+              </a>
+              <a href="#applications" className={`tw-mobile-link ${activePage === 'applications' ? 'tw-mobile-link--active' : ''}`} onClick={(e) => { e.preventDefault(); handleNavAction(() => onNavigate?.('applications')); }}>
+                Application Reports {appliedCount > 0 ? `(${appliedCount})` : ''}
+              </a>
+            </div>
+            <div className="tw-mobile-drawer__actions">
+              <button type="button" className="btn btn-primary tw-btn-primary w-100" onClick={() => handleNavAction(() => onNavigate?.('analyze'))}>
+                Get Started — Scan Resume
+              </button>
+              {user ? (
+                <button type="button" className="btn btn-outline-secondary btn-sm w-100" onClick={() => handleNavAction(onLogout)}>
+                  Sign out ({user.name})
+                </button>
+              ) : (
+                <div className="d-flex gap-2 w-100">
+                  <button type="button" className="btn btn-outline-success btn-sm flex-fill" onClick={() => handleNavAction(() => onOpenAuth('signin'))}>
+                    Sign in
+                  </button>
+                  <button type="button" className="btn btn-outline-secondary btn-sm flex-fill" onClick={() => handleNavAction(() => onOpenAuth('register'))}>
+                    Register
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </nav>
   );
 }

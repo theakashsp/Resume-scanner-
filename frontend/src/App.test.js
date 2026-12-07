@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import App from './App';
 import { apiService } from './api/client';
 
@@ -114,4 +114,20 @@ test('clicking a sidebar option shows only that section', async () => {
   fireEvent.click(screen.getAllByRole('link', { name: /AI Interview/i })[0]);
   expect(screen.getByText(/AI Interview Preparation/i)).toBeInTheDocument();
   expect(screen.queryByText(/Professional Career Solutions/i)).not.toBeInTheDocument();
+});
+
+test('opens mobile navigation drawer and navigates cleanly', () => {
+  render(<App />);
+
+  const toggleBtn = screen.getByRole('button', { name: /Toggle navigation menu/i });
+  expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
+
+  fireEvent.click(toggleBtn);
+  expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
+
+  const mobileDrawer = screen.getByRole('region', { name: /Mobile navigation/i });
+  fireEvent.click(within(mobileDrawer).getByRole('link', { name: /Multi-ATS Simulator/i }));
+
+  expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.queryByRole('region', { name: /Mobile navigation/i })).not.toBeInTheDocument();
 });
