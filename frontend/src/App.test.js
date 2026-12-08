@@ -11,6 +11,8 @@ jest.mock('./api/client', () => {
       getPlatformStats: jest.fn(),
       getFeatures: jest.fn(),
       getAppliedJobs: jest.fn(),
+      getCurrentUser: jest.fn(),
+      logout: jest.fn(),
       listResumeVersions: jest.fn(),
       analyzeCareerIntelligence: jest.fn(),
     },
@@ -18,9 +20,13 @@ jest.mock('./api/client', () => {
 });
 
 beforeEach(() => {
+  localStorage.clear();
+  jest.clearAllMocks();
   apiService.getPlatformStats.mockResolvedValue({ total_analyses: 12 });
   apiService.getFeatures.mockResolvedValue({ features: [] });
   apiService.getAppliedJobs.mockResolvedValue({ applied_keys: [] });
+  apiService.getCurrentUser.mockResolvedValue({ user: { name: 'Alice', email: 'alice@example.com' } });
+  apiService.logout.mockResolvedValue({ ok: true });
   apiService.listResumeVersions.mockResolvedValue({ versions: [] });
 });
 
@@ -197,4 +203,45 @@ test('roadmap step 1, 2, 3 buttons expand with missing areas, jobs roadmap, and 
   // Quick-jump action button navigates to Recommended Jobs view
   fireEvent.click(screen.getByRole('button', { name: /View Recommended Jobs/i }));
   expect(screen.getByText(/Personalized Job Matches — For Your Profile/i)).toBeInTheDocument();
+});
+
+test('applied jobs count stays hidden when signed out and shows only signed-in account count', async () => {
+  // Seed legacy unscoped localStorage from previous visitor/session
+  localStorage.setItem(
+    'ra_applied_jobs',
+    JSON.stringify([
+      { job_key: 'acme::dev1', company_name: 'Acme', job_title: 'Dev 1' },
+      { job_key: 'acme::dev2', company_name: 'Acme', job_title: 'Dev 2' },
+      { job_key: 'acme::dev3', company_name: 'Acme', job_title: 'Dev 3' },
+      { job_key: 'acme::dev4', company_name: 'Acme', job_title: 'Dev 4' },
+    ]),
+  );
+
+  // 1. Not signed in: count badge must NOT render and backend shouldn't be queried for an anonymous user
+  const { unmount } = render(<App />);
+  const guestAppliedBtn = screen.getByRole('button', { name: /Applied Jobs/i });
+  expect(guestAppliedBtn).not.toHaveTextContent('4');
+  expect(apiService.getAppliedJobs).not.toHaveBeenCalled();
+  unmount();
+
+  // 2. Signed in as Alice: displays ONLY Alice's count (2), ignoring legacy unscoped localStorage (4)
+  localStorage.setItem(
+    'ra_auth',
+    JSON.stringify({ token: 'tok-alice', user: { name: 'Alice', email: 'alice@example.com' } }),
+  );
+  apiService.getAppliedJobs.mockResolvedValue({
+    applied_keys: ['stripe::backend', 'razorpay::sde'],
+  });
+
+  render(<App />);
+  await waitFor(() => {
+    expect(screen.getByRole('button', { name: /Applied Jobs/i })).toHaveTextContent('2');
+  });
+  expect(apiService.getAppliedJobs).toHaveBeenCalledWith('alice@example.com');
+
+  // 3. Signing out clears the count immediately
+  fireEvent.click(screen.getByRole('button', { name: /Sign out/i }));
+  await waitFor(() => {
+    expect(screen.getByRole('button', { name: /Applied Jobs/i })).not.toHaveTextContent('2');
+  });
 });

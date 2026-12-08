@@ -223,17 +223,28 @@ export default function LiveJobOpenings({
   subtitle = null,
   candidateProfile = {},
   appliedJobsMap = {},
+  authUserEmail,
   onApplySuccess = null,
   onOpenApplications = null,
 }) {
+  const isHostedApp = typeof authUserEmail === 'string';
+  const cleanAuthEmail = isHostedApp ? authUserEmail.trim().toLowerCase() : '';
+  const storageScopeEmail = isHostedApp ? cleanAuthEmail : (candidateProfile?.email || '');
+
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCity, setSelectedCity] = useState('All');
   const [selectedRoleTab, setSelectedRoleTab] = useState('All');
-  const [localAppliedJobs, setLocalAppliedJobs] = useState(() => getAppliedJobsMapFromStorage());
+  const [localAppliedJobs, setLocalAppliedJobs] = useState(() =>
+    (isHostedApp && !cleanAuthEmail ? {} : getAppliedJobsMapFromStorage(storageScopeEmail))
+  );
 
   useEffect(() => {
-    setLocalAppliedJobs(getAppliedJobsMapFromStorage());
-    const emailParam = candidateProfile?.email || '';
+    if (isHostedApp && !cleanAuthEmail) {
+      setLocalAppliedJobs({});
+      return;
+    }
+    setLocalAppliedJobs(getAppliedJobsMapFromStorage(storageScopeEmail));
+    const emailParam = isHostedApp ? cleanAuthEmail : (candidateProfile?.email || '');
     if (!emailParam) return;
     apiService
       .getAppliedJobs(emailParam)
@@ -251,7 +262,7 @@ export default function LiveJobOpenings({
         }
       })
       .catch(() => {});
-  }, [candidateProfile?.email]);
+  }, [isHostedApp, cleanAuthEmail, storageScopeEmail, candidateProfile?.email]);
 
   const effectiveAppliedJobs = useMemo(() => {
     return { ...appliedJobsMap, ...localAppliedJobs };
@@ -259,9 +270,13 @@ export default function LiveJobOpenings({
 
   const handleDirectApply = (job) => {
     const key = buildJobKey(job.company_name, job.job_title);
-    saveStoredAppliedJob(job);
-    const updatedMap = getAppliedJobsMapFromStorage();
-    setLocalAppliedJobs((prev) => ({ ...prev, ...updatedMap }));
+    if (isHostedApp && !cleanAuthEmail) {
+      setLocalAppliedJobs((prev) => ({ ...prev, [key]: { ...job, status: 'Applied', job_key: key } }));
+    } else {
+      saveStoredAppliedJob(job, storageScopeEmail);
+      const updatedMap = getAppliedJobsMapFromStorage(storageScopeEmail);
+      setLocalAppliedJobs((prev) => ({ ...prev, ...updatedMap }));
+    }
     onApplySuccess?.(job, { status: 'Applied', job_key: key });
 
     // Also persist to backend if candidate email is available

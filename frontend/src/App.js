@@ -213,7 +213,7 @@ function Navbar({
           >
             <Briefcase size={14} />
             <span className="tw-nav-applied-label">Applied Jobs</span>
-            {appliedCount > 0 && (
+            {user && appliedCount > 0 && (
               <span className="badge bg-success text-white ms-1 rounded-pill" style={{ fontSize: '0.7rem' }}>
                 {appliedCount}
               </span>
@@ -276,7 +276,7 @@ function Navbar({
                 AI Interview
               </a>
               <a href="#applications" className={`tw-mobile-link ${activePage === 'applications' ? 'tw-mobile-link--active' : ''}`} onClick={(e) => { e.preventDefault(); handleNavAction(() => onNavigate?.('applications')); }}>
-                Application Reports {appliedCount > 0 ? `(${appliedCount})` : ''}
+                Application Reports {user && appliedCount > 0 ? `(${appliedCount})` : ''}
               </a>
             </div>
             <div className="tw-mobile-drawer__actions">
@@ -669,18 +669,19 @@ function App() {
   }, []);
 
   const refreshAppliedJobs = useCallback((overrideEmail) => {
-    const localMap = getAppliedJobsMapFromStorage();
-    const userEmail =
-      (typeof overrideEmail === 'string' && overrideEmail) ||
+    const userEmail = (
+      (typeof overrideEmail === 'string' && overrideEmail.trim()) ||
       authUser?.email ||
-      results?.candidate_email ||
-      results?.candidate_metadata?.candidate_email ||
-      '';
+      ''
+    ).trim().toLowerCase();
+
     if (!userEmail) {
-      setAppliedJobsMap(localMap);
-      setAppliedJobsCount(Object.keys(localMap).length);
+      setAppliedJobsMap({});
+      setAppliedJobsCount(0);
       return;
     }
+
+    const accountLocalMap = getAppliedJobsMapFromStorage(userEmail);
     apiService.getAppliedJobs(userEmail)
       .then((res) => {
         const remoteMap = {};
@@ -691,15 +692,15 @@ function App() {
             res.applied_keys.forEach((k) => { remoteMap[k] = { status: 'Applied', job_key: k }; });
           }
         }
-        const merged = { ...localMap, ...remoteMap };
+        const merged = { ...accountLocalMap, ...remoteMap };
         setAppliedJobsMap(merged);
         setAppliedJobsCount(Object.keys(merged).length);
       })
       .catch(() => {
-        setAppliedJobsMap(localMap);
-        setAppliedJobsCount(Object.keys(localMap).length);
+        setAppliedJobsMap(accountLocalMap);
+        setAppliedJobsCount(Object.keys(accountLocalMap).length);
       });
-  }, [authUser?.email, results?.candidate_email, results?.candidate_metadata?.candidate_email]);
+  }, [authUser?.email]);
 
   const refreshAppliedCount = refreshAppliedJobs;
 
@@ -1038,6 +1039,7 @@ function App() {
                     title="Personalized Job Matches — For Your Profile"
                     subtitle="Verified India openings matching your evaluated resume skills & recommended roles"
                     candidateProfile={candidateProfile}
+                    authUserEmail={authUser?.email || ''}
                     appliedJobsMap={appliedJobsMap}
                     onApplySuccess={refreshAppliedJobs}
                     onOpenApplications={() => openPage('applications')}
@@ -1119,6 +1121,7 @@ function App() {
                           title="Personalized Job Matches — For Your Profile"
                           subtitle="Verified India openings matching your evaluated resume skills & recommended roles"
                           candidateProfile={candidateProfile}
+                          authUserEmail={authUser?.email || ''}
                           appliedJobsMap={appliedJobsMap}
                           onApplySuccess={refreshAppliedJobs}
                           onOpenApplications={() => openPage('applications')}
@@ -1280,7 +1283,7 @@ function App() {
       <ApplicationsModal
         isOpen={showApplicationsModal}
         onClose={() => setShowApplicationsModal(false)}
-        candidateEmail={authUser?.email || (candidateEmail !== 'Not found' ? candidateEmail : '')}
+        candidateEmail={authUser?.email || ''}
         onApplicationUpdated={refreshAppliedCount}
       />
     </div>

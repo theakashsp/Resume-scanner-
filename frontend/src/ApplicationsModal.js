@@ -31,7 +31,7 @@ export default function ApplicationsModal({
   const fetchApplications = useCallback(async () => {
     setLoading(true);
     setError('');
-    const localStored = loadStoredAppliedJobs();
+    const localStored = loadStoredAppliedJobs(candidateEmail);
     const mergedMap = new Map();
 
     localStored.forEach((item) => {
@@ -75,7 +75,7 @@ export default function ApplicationsModal({
 
   const handleRemove = (app) => {
     const key = app.job_key || buildJobKey(app.company_name, app.job_title);
-    removeStoredAppliedJob(key);
+    removeStoredAppliedJob(key, candidateEmail);
     setApplications((prev) =>
       prev.filter((item) => (item.job_key || buildJobKey(item.company_name, item.job_title)) !== key),
     );

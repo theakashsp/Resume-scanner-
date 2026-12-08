@@ -5,13 +5,18 @@
  */
 const APPLIED_JOBS_STORAGE_KEY = 'ra_applied_jobs';
 
+function resolveStorageKey(userEmail = '') {
+  const clean = String(userEmail || '').trim().toLowerCase();
+  return clean ? `${APPLIED_JOBS_STORAGE_KEY}:${clean}` : APPLIED_JOBS_STORAGE_KEY;
+}
+
 export function buildJobKey(companyName = '', jobTitle = '') {
   return `${String(companyName).trim().toLowerCase()}::${String(jobTitle).trim().toLowerCase()}`;
 }
 
-export function loadStoredAppliedJobs() {
+export function loadStoredAppliedJobs(userEmail = '') {
   try {
-    const raw = localStorage.getItem(APPLIED_JOBS_STORAGE_KEY);
+    const raw = localStorage.getItem(resolveStorageKey(userEmail));
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -20,9 +25,9 @@ export function loadStoredAppliedJobs() {
   }
 }
 
-export function saveStoredAppliedJob(job) {
+export function saveStoredAppliedJob(job, userEmail = '') {
   const key = buildJobKey(job.company_name, job.job_title);
-  const current = loadStoredAppliedJobs();
+  const current = loadStoredAppliedJobs(userEmail);
   const entry = {
     id: job.id || `local-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     job_key: key,
@@ -42,28 +47,28 @@ export function saveStoredAppliedJob(job) {
   const filtered = current.filter((item) => item.job_key !== key);
   const updated = [entry, ...filtered];
   try {
-    localStorage.setItem(APPLIED_JOBS_STORAGE_KEY, JSON.stringify(updated));
+    localStorage.setItem(resolveStorageKey(userEmail), JSON.stringify(updated));
   } catch {
     /* ignore storage quota errors */
   }
   return updated;
 }
 
-export function removeStoredAppliedJob(jobKeyOrId) {
-  const current = loadStoredAppliedJobs();
+export function removeStoredAppliedJob(jobKeyOrId, userEmail = '') {
+  const current = loadStoredAppliedJobs(userEmail);
   const updated = current.filter(
     (item) => item.job_key !== jobKeyOrId && item.id !== jobKeyOrId,
   );
   try {
-    localStorage.setItem(APPLIED_JOBS_STORAGE_KEY, JSON.stringify(updated));
+    localStorage.setItem(resolveStorageKey(userEmail), JSON.stringify(updated));
   } catch {
     /* ignore */
   }
   return updated;
 }
 
-export function getAppliedJobsMapFromStorage() {
-  const list = loadStoredAppliedJobs();
+export function getAppliedJobsMapFromStorage(userEmail = '') {
+  const list = loadStoredAppliedJobs(userEmail);
   const map = {};
   list.forEach((item) => {
     if (item.job_key) {
