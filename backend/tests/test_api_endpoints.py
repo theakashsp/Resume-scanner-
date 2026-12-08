@@ -148,7 +148,13 @@ def test_analyze_valid_resume_success_with_fallback(client: TestClient):
     assert "current_skills" in data
     assert "Docker" in data["current_skills"] or "Kubernetes" in data["current_skills"]
     assert "learning_roadmap" in data
-    assert len(data["learning_roadmap"]) > 0
+    assert len(data["learning_roadmap"]) >= 3
+    for idx, step_item in enumerate(data["learning_roadmap"], start=1):
+        assert isinstance(step_item, dict)
+        assert step_item.get("title", "").strip().lower() not in (f"step {idx}", f"milestone {idx}", "")
+        assert step_item.get("description")
+        assert len(step_item.get("missing_areas") or []) > 0
+        assert len(step_item.get("action_items") or []) > 0
     assert "scoring_breakdown" in data
     assert "evidence_explanations" in data
     assert "disclaimer" in data

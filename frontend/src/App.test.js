@@ -131,3 +131,70 @@ test('opens mobile navigation drawer and navigates cleanly', () => {
   expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
   expect(screen.queryByRole('region', { name: /Mobile navigation/i })).not.toBeInTheDocument();
 });
+
+test('roadmap step 1, 2, 3 buttons expand with missing areas, jobs roadmap, and progress tracking', async () => {
+  window.HTMLElement.prototype.scrollIntoView = jest.fn();
+  apiService.analyzeCareerIntelligence.mockResolvedValueOnce({
+    ats_score: 76,
+    predicted_role: 'Data Analyst',
+    recommended_roles: ['Data Analyst', 'Business Intelligence Analyst', 'Python Developer'],
+    matched_skills: ['Python', 'SQL'],
+    missing_skills: ['Docker', 'TypeScript', 'C++'],
+    detected_domain: 'Information Technology',
+    learning_roadmap: [
+      { step: 1, title: 'Step 1', focus: 'Step 1', project_idea: 'Step 1' },
+      { step: 2, title: 'Step 2', focus: 'Step 2', project_idea: 'Step 2' },
+      { step: 3, title: 'Step 3', focus: 'Step 3', project_idea: 'Step 3' },
+    ],
+    scoring_breakdown: {
+      overall_ats_score: 76,
+      general_quality_score: 68,
+      skill_coverage_score: 64,
+      practical_evidence_score: 60,
+    },
+    jobs_by_role: {
+      'Data Analyst': [{ title: 'Junior Data Analyst', company: 'Acme Corp' }],
+    },
+    jobs_count: 1,
+    candidate_metadata: { candidate_name: 'Aarav Sharma', candidate_email: 'aarav@example.com' },
+    career_intelligence: {
+      explainable_recommendations: [],
+      application_readiness: { readiness_score: 72, status: 'Almost Ready', next_action: 'Close gaps', checklist: [] },
+      interview_insights: { competitiveness_score: 70, tier: 'Moderate', factors: [], disclaimer: 'Info' },
+      skill_gap_impact: { total_unlockable_roles: 2, max_projected_score: 88, items: [] },
+      project_advisor: [],
+      career_path_simulator: { best_fit_path: 'Data Analytics', paths: [] },
+      hiring_trend_forecast: { domain: 'Information Technology', emerging_skills: [] },
+    },
+  });
+
+  render(<App />);
+  fireEvent.click(screen.getByRole('button', { name: /Try Sample Resume/i }));
+
+  await waitFor(() => {
+    expect(screen.getByRole('button', { name: /Roadmap/i })).toBeInTheDocument();
+  });
+
+  fireEvent.click(screen.getByRole('button', { name: /Roadmap/i }));
+
+  // Step 1 should be expanded with real missing areas & job roadmap (not bare "Step 1")
+  expect(screen.getByText('Step-by-Step Career Roadmap')).toBeInTheDocument();
+  expect(screen.getByText('Resume Gaps Fixed in Step 1')).toBeInTheDocument();
+  expect(screen.getByText(/Missing Areas in Your Resume/i)).toBeInTheDocument();
+
+  // Clicking Step 2 switches expanded content to Step 2
+  fireEvent.click(screen.getByRole('button', { name: /Build Portfolio Proof/i }));
+  expect(screen.getByText('Resume Gaps Fixed in Step 2')).toBeInTheDocument();
+  expect(screen.queryByText('Resume Gaps Fixed in Step 1')).not.toBeInTheDocument();
+
+  // Clicking Step 3 switches expanded content to Step 3 and marks completion
+  fireEvent.click(screen.getByRole('button', { name: /Target Jobs, Apply/i }));
+  expect(screen.getByText('Resume Gaps Fixed in Step 3')).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: /Mark Step 1 complete/i }));
+  expect(screen.getByText('1/3 Steps')).toBeInTheDocument();
+
+  // Quick-jump action button navigates to Recommended Jobs view
+  fireEvent.click(screen.getByRole('button', { name: /View Recommended Jobs/i }));
+  expect(screen.getByText(/Personalized Job Matches — For Your Profile/i)).toBeInTheDocument();
+});

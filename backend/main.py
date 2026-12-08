@@ -1478,19 +1478,123 @@ def _strip_llm_json(raw: str) -> str:
     return text.strip()
 
 
-def _roadmap_strings_to_objects(steps: list[Any]) -> list[dict[str, Any]]:
+def _clean_roadmap_line(line: str) -> str:
+    cleaned = re.sub(r"^(?:step|phase|milestone)\s*\d+\s*[:.\-–—]\s*", "", line.strip(), flags=re.I)
+    return cleaned.strip() or line.strip()
+
+
+def _roadmap_strings_to_objects(
+    steps: list[Any],
+    *,
+    domain: str = "Information Technology",
+    target_role: str = "Software Professional",
+    current_skills: list[str] | None = None,
+    missing_skills: list[str] | None = None,
+    recommended_roles: list[str] | None = None,
+    ats_score: int = 0,
+) -> list[dict[str, Any]]:
+    matched = [s for s in (current_skills or []) if str(s).strip()]
+    missing = [s for s in (missing_skills or []) if str(s).strip()]
+    roles = [r for r in (recommended_roles or []) if str(r).strip()] or ([target_role] if target_role else [])
+    clean_role = target_role or (roles[0] if roles else "Target Role")
+
+    # Build default phase metadata covering missing resume areas & target job readiness
+    defaults = [
+        {
+            "headline": f"Close Missing Skills & Resume Evidence Gaps ({', '.join(missing[:2]) or 'Core Skills'})",
+            "timeline": "Week 1–2",
+            "missing_areas": (
+                [f"Missing skill: {s}" for s in missing[:3]]
+                if missing
+                else [f"Quantified outcomes & impact metrics for {clean_role}", "Header summary keyword alignment"]
+            ),
+            "action_items": [
+                (
+                    f"Learn fundamentals and build a small working demo using {missing[0]}."
+                    if missing
+                    else f"Add a targeted 2-line career summary aligned to {clean_role} at the top of your resume."
+                ),
+                (
+                    f"Close secondary gap in {missing[1]} with documented exercises or coursework."
+                    if len(missing) > 1
+                    else "Rewrite top 3 project/work bullets using action verb + measurable outcome (%, time, scale)."
+                ),
+                f"Add missing {domain} keywords in your Skills and Projects sections honestly backed by practice.",
+            ],
+            "job_focus": f"Qualifies your resume for entry/mid screening in {clean_role}.",
+            "recommended_tab": "skill-gaps",
+        },
+        {
+            "headline": f"Build Portfolio Proof & Optimize Resume for {clean_role}",
+            "timeline": "Week 3–4",
+            "missing_areas": [
+                f"Practical project proof for {', '.join(missing[:2])}" if missing else f"Production architecture depth for {clean_role}",
+                "ATS bullet quantification & Multi-ATS keyword density",
+            ],
+            "action_items": [
+                f"Ship 1 end-to-end portfolio project combining {', '.join(matched[:2]) or 'your core stack'} with {missing[0] if missing else 'automated tests'}.",
+                "Publish clean README, architecture notes, and live screenshots/metrics on GitHub.",
+                "Re-scan updated resume in Multi-ATS Simulator to validate Workday, Greenhouse, and Lever scores.",
+            ],
+            "job_focus": f"Unlocks shortlist interviews across {', '.join(roles[:3])}.",
+            "recommended_tab": "projects",
+        },
+        {
+            "headline": f"Target Jobs, Apply Strategically & Pass {clean_role} Interviews",
+            "timeline": "Week 5–6",
+            "missing_areas": [
+                "Role-tailored job applications & ATS keyword match",
+                f"System design, coding & behavioral readiness for {clean_role}",
+            ],
+            "action_items": [
+                f"Apply to prioritized {', '.join(roles[:2])} openings where skill match exceeds 70%.",
+                f"Complete timed MCQ, SQL/coding, and mock interview drills for {clean_role} in AI Interview Prep.",
+                "Track submissions, company confirmations, and recruiter status in Application Reports.",
+            ],
+            "job_focus": f"Prepares you to convert applications into offers for {', '.join(roles[:3])}.",
+            "recommended_tab": "jobs",
+        },
+    ]
+
+    raw_lines: list[str] = []
+    for item in steps or []:
+        if isinstance(item, dict):
+            text_val = str(item.get("description") or item.get("focus") or item.get("title") or "").strip()
+            if text_val and not re.match(r"^(?:step|phase|milestone)\s*\d+$", text_val, flags=re.I):
+                raw_lines.append(_clean_roadmap_line(text_val))
+        else:
+            line = _clean_roadmap_line(str(item).strip())
+            if line and not re.match(r"^(?:step|phase|milestone)\s*\d+$", line, flags=re.I):
+                raw_lines.append(line)
+
+    total_steps = max(3, len(raw_lines))
     out: list[dict[str, Any]] = []
-    for index, item in enumerate(steps or [], start=1):
-        line = str(item).strip()
-        if not line:
-            continue
-        title = line.split(":", 1)[0].strip() if ":" in line else f"Milestone {index}"
+    for index in range(1, total_steps + 1):
+        meta = defaults[min(index - 1, len(defaults) - 1)]
+        detail_line = raw_lines[index - 1] if index - 1 < len(raw_lines) else meta["action_items"][0]
+        # Derive a crisp headline from detail_line if it adds specific context beyond default
+        headline = meta["headline"]
+        if index - 1 < len(raw_lines) and len(detail_line) > 12:
+            short_body = detail_line.split(".", 1)[0].strip()
+            if len(short_body) > 95:
+                short_body = short_body[:92].rstrip() + "..."
+            headline = short_body
+
         out.append(
             {
                 "step": index,
-                "title": title[:120],
-                "focus": line,
-                "project_idea": line,
+                "title": headline[:120],
+                "description": detail_line,
+                "focus": detail_line,
+                "details": " ".join(meta["action_items"]),
+                "timeline": meta["timeline"] if index <= 3 else f"Week {index * 2 - 1}–{index * 2}",
+                "missing_areas": meta["missing_areas"],
+                "action_items": meta["action_items"],
+                "job_focus": meta["job_focus"],
+                "target_roles": roles[:4],
+                "recommended_tab": meta["recommended_tab"],
+                "project_idea": detail_line,
+                "ats_note": f"Current ATS baseline: {ats_score}% — completing this step strengthens your profile.",
             }
         )
     return out
@@ -1655,7 +1759,15 @@ def _map_analysis_response(raw: dict[str, Any], extracted_text: str) -> dict[str
     if not recommended_roles:
         recommended_roles = [target_role]
 
-    learning_roadmap = _roadmap_strings_to_objects(roadmap_lines)
+    learning_roadmap = _roadmap_strings_to_objects(
+        roadmap_lines,
+        domain=domain,
+        target_role=target_role,
+        current_skills=current_skills,
+        missing_skills=missing_skills,
+        recommended_roles=recommended_roles,
+        ats_score=ats_score,
+    )
     suggestion_text, structured_suggestions = _generate_structured_ai_suggestions(
         domain, target_role, ats_score, current_skills, missing_skills, extracted_text
     )
@@ -2684,7 +2796,15 @@ def _build_full_analysis_payload(
         if not missing and not from_gemini:
             missing = compute_missing_skills(matched, domain)
 
-        roadmap = ai.get("learning_roadmap") or _roadmap_strings_to_objects(ai.get("custom_roadmap") or [])
+        roadmap = _roadmap_strings_to_objects(
+            ai.get("learning_roadmap") or ai.get("custom_roadmap") or [],
+            domain=domain,
+            target_role=role,
+            current_skills=matched,
+            missing_skills=missing,
+            recommended_roles=recommended_roles,
+            ats_score=ats,
+        )
         jobs_payload = _build_jobs_payload(recommended_roles)
         exp_details = extract_experience_details(text)
         projects_info = extract_projects_and_activities(text)

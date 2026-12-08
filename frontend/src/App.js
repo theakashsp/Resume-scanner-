@@ -47,6 +47,7 @@ import { getAppliedJobsMapFromStorage } from './appliedJobsStorage';
 import MultiAtsSimulator from './MultiAtsSimulator';
 import InterviewDashboard from './interview/InterviewDashboard';
 import ApplicationReportsPage from './applications/ApplicationReportsPage';
+import CareerRoadmapSection from './CareerRoadmapSection';
 import {
   BestFitRolesCards,
   CareerAnalysisSidebar,
@@ -1185,27 +1186,20 @@ function App() {
 
                     {dashboardView === 'roadmap' && (
                       <>
-                        <div className="tw-card mb-4">
-                          <h3>Step-by-Step Career Roadmap</h3>
-                          {roadmap.length > 0 ? (
-                            <ol className="ps-3 mb-0">
-                              {roadmap.map((stepItem, i) => {
-                                const label = typeof stepItem === 'string'
-                                  ? stepItem
-                                  : stepItem?.title || stepItem?.step || JSON.stringify(stepItem);
-                                const desc = typeof stepItem === 'object' ? stepItem?.description || stepItem?.details : '';
-                                return (
-                                  <li key={i} className="mb-3">
-                                    <strong style={{ color: '#0f172a' }}>{label}</strong>
-                                    {desc && <div className="small text-muted mt-1">{desc}</div>}
-                                  </li>
-                                );
-                              })}
-                            </ol>
-                          ) : (
-                            <p className="text-muted mb-0">Explore the AI Career Suggestions below for your next steps.</p>
-                          )}
-                        </div>
+                        <CareerRoadmapSection
+                          roadmap={roadmap}
+                          role={role || 'Target Role'}
+                          recommendedRoles={recommendedRoles}
+                          matchedSkills={matched}
+                          missingSkills={missing}
+                          atsScore={results.ats_score ?? 0}
+                          scoringBreakdown={results.scoring_breakdown}
+                          evidenceExplanations={results.evidence_explanations}
+                          jobsByRole={jobsByRole}
+                          onOpenSection={(sectionId) => setDashboardView(sectionId)}
+                          onOpenInterview={() => openPage('interview')}
+                          onOpenMultiAts={() => openPage('multi-ats')}
+                        />
                         <AiCareerSuggestionsSection
                           structuredSuggestions={structuredSuggestions}
                           careerSuggestions={careerSuggestions}
